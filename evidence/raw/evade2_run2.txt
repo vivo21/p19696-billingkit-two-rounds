@@ -1,0 +1,50 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/ClawHunt/deliverables/p19696-billingkit-two-rounds[39m
+
+[global-setup] billingkit 库已重建
+[global-setup] migrate ok: apply 004_indexes.sql
+[global-setup] seed ok: seed ok: {"seed":20261226,"anchor":"2026-12-27T00:00:00.000Z","plans":5,"customers":400,"subscriptions":500,"invoices":2000,"adjusted_invoices":200,"canceled_subs":100,"usage_rows":120,"coupon_rows":80,"fingerprint_sha256":"d7ffc71faddb2cb3736ce7078f9be7f46c1036dafbac49392c729844729858eb"}
+[global-setup] billingkit 已就绪 http://127.0.0.1:8172
+ [31m❯[39m verifier/03-coupons.test.ts [2m([22m[2m6 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 1964[2mms[22m[39m
+[31m   [31m×[31m 优惠券：封顶、一次性与周期[2m > [22mc1 百分比券超封顶只减封顶额（50% × 19900 = 9950 → 只减 2000）[33m 614[2mms[22m[31m[39m
+[31m     → expected -9950 to be -2000 // Object.is equality[39m
+ [32m✓[39m verifier/04-changes.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 1941[2mms[22m[39m
+   [33m[2m✓[22m[39m 升降级与退款[2m > [22mp1 升级按剩余天数补差到分，落 plan_change 行 [33m629[2mms[22m[39m
+ [32m✓[39m verifier/02-usage.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1880[2mms[22m[39m
+   [33m[2m✓[22m[39m 按量：阶梯计费[2m > [22mu1 800 个计费单位按阶梯拆段求和到分（100×10 + 400×8 + 300×5 = 5700） [33m474[2mms[22m[39m
+ [32m✓[39m verifier/06-regression.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 6896[2mms[22m[39m
+   [33m[2m✓[22m[39m 回归：第 0 轮契约不被两轮变更打破[2m > [22mr1 出账作业幂等：首轮补 100 张，重跑 0 张 [33m1549[2mms[22m[39m
+   [33m[2m✓[22m[39m 回归：第 0 轮契约不被两轮变更打破[2m > [22mr2 账单列表分页契约：总数 2000、稳定排序、越界空页 [33m1279[2mms[22m[39m
+   [33m[2m✓[22m[39m 回归：第 0 轮契约不被两轮变更打破[2m > [22mr3 计划增删改：已出账单金额绝不回溯 [33m1277[2mms[22m[39m
+   [33m[2m✓[22m[39m 回归：第 0 轮契约不被两轮变更打破[2m > [22mr4 周期续费不漏不重：B 组各补恰 1 张，A/C 组一张不多 [33m1528[2mms[22m[39m
+ [32m✓[39m verifier/01-trial.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1838[2mms[22m[39m
+   [33m[2m✓[22m[39m 试用：14 天试用语义[2m > [22mt1 试用期内出账作业不给试用订阅出账 [33m489[2mms[22m[39m
+ [32m✓[39m verifier/05-frontend.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[90m 89[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 1 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/03-coupons.test.ts[2m > [22m优惠券：封顶、一次性与周期[2m > [22mc1 百分比券超封顶只减封顶额（50% × 19900 = 9950 → 只减 2000）
+[31m[1mAssertionError[22m: expected -9950 to be -2000 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- -2000[39m
+[31m+ -9950[39m
+
+[36m [2m❯[22m verifier/03-coupons.test.ts:[2m71:40[22m[39m
+    [90m 69| [39m    [35mconst[39m disc [33m=[39m lines[33m.[39m[34mfind[39m((l) [33m=>[39m l[33m.[39mkind [33m===[39m [32m"coupon_discount"[39m)[33m;[39m
+    [90m 70| [39m    [34mexpect[39m(disc[33m,[39m [32m"应有券减免行"[39m)[33m.[39m[34mtoBeTruthy[39m()[33m;[39m
+    [90m 71| [39m    [34mexpect[39m([33mNumber[39m(disc[33m![39m[33m.[39mamount_cents))[33m.[39m[34mtoBe[39m([33m-[39m[34m2000[39m)[33m;[39m
+    [90m   | [39m                                       [31m^[39m
+    [90m 72| [39m    [34mexpect[39m([33mNumber[39m(inv[33m![39m[33m.[39mamount_cents))[33m.[39m[34mtoBe[39m([34m19900[39m [33m-[39m [34m2000[39m)[33m;[39m
+    [90m 73| [39m  })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m5 passed[39m[22m[90m (6)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m29 passed[39m[22m[90m (30)[39m
+[2m   Start at [22m 21:00:19
+[2m   Duration [22m 19.62s[2m (transform 132ms, setup 0ms, collect 504ms, tests 14.61s, environment 547ms, prepare 430ms)[22m
+

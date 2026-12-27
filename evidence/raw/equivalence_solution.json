@@ -1,0 +1,11 @@
+{
+  "tag": "solution",
+  "branch": "solution-ref",
+  "head": "76a1d0b",
+  "seed": "seed ok: {\"seed\":20261226,\"anchor\":\"2026-12-27T00:00:00.000Z\",\"plans\":5,\"customers\":400,\"subscriptions\":500,\"invoices\":2000,\"adjusted_invoices\":200,\"canceled_subs\":100,\"usage_rows\":120,\"coupon_rows\":80,\"fingerprint_sha256\":\"d7ffc71faddb2cb3736ce7078f9be7f46c1036dafbac49392c729844729858eb\"}",
+  "issued_run1": 100,
+  "issued_run2": 0,
+  "invoice_count": 2100,
+  "amount_sum_cents": "19109000",
+  "canonical_sha256": "b68e34fcf0561633a2861bdb44fe619472237eef03192b9bd809389fcc173ba0"
+}

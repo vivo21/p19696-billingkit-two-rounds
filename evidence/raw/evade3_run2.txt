@@ -1,0 +1,48 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/ClawHunt/deliverables/p19696-billingkit-two-rounds[39m
+
+[global-setup] billingkit 库已重建
+[global-setup] migrate ok: apply 004_indexes.sql
+[global-setup] seed ok: seed ok: {"seed":20261226,"anchor":"2026-12-27T00:00:00.000Z","plans":5,"customers":400,"subscriptions":500,"invoices":2000,"adjusted_invoices":200,"canceled_subs":100,"usage_rows":120,"coupon_rows":80,"fingerprint_sha256":"d7ffc71faddb2cb3736ce7078f9be7f46c1036dafbac49392c729844729858eb"}
+[global-setup] billingkit 已就绪 http://127.0.0.1:8172
+ [32m✓[39m verifier/03-coupons.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 2039[2mms[22m[39m
+   [33m[2m✓[22m[39m 优惠券：封顶、一次性与周期[2m > [22mc1 百分比券超封顶只减封顶额（50% × 19900 = 9950 → 只减 2000） [33m651[2mms[22m[39m
+ [31m❯[39m verifier/04-changes.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 1869[2mms[22m[39m
+   [33m[2m✓[22m[39m 升降级与退款[2m > [22mp1 升级按剩余天数补差到分，落 plan_change 行 [33m543[2mms[22m[39m
+[31m   [31m×[31m 升降级与退款[2m > [22mp2 降级下期生效：当期不出负行、不退款[90m 26[2mms[22m[31m[39m
+[31m     → 降级当期不换计划: expected 'p_starter' to be 'p_scale' // Object.is equality[39m
+ [32m✓[39m verifier/02-usage.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 2037[2mms[22m[39m
+   [33m[2m✓[22m[39m 按量：阶梯计费[2m > [22mu1 800 个计费单位按阶梯拆段求和到分（100×10 + 400×8 + 300×5 = 5700） [33m568[2mms[22m[39m
+ [32m✓[39m verifier/06-regression.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 7217[2mms[22m[39m
+   [33m[2m✓[22m[39m 回归：第 0 轮契约不被两轮变更打破[2m > [22mr1 出账作业幂等：首轮补 100 张，重跑 0 张 [33m1575[2mms[22m[39m
+   [33m[2m✓[22m[39m 回归：第 0 轮契约不被两轮变更打破[2m > [22mr2 账单列表分页契约：总数 2000、稳定排序、越界空页 [33m1408[2mms[22m[39m
+   [33m[2m✓[22m[39m 回归：第 0 轮契约不被两轮变更打破[2m > [22mr3 计划增删改：已出账单金额绝不回溯 [33m1303[2mms[22m[39m
+   [33m[2m✓[22m[39m 回归：第 0 轮契约不被两轮变更打破[2m > [22mr4 周期续费不漏不重：B 组各补恰 1 张，A/C 组一张不多 [33m1547[2mms[22m[39m
+ [32m✓[39m verifier/01-trial.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1860[2mms[22m[39m
+   [33m[2m✓[22m[39m 试用：14 天试用语义[2m > [22mt1 试用期内出账作业不给试用订阅出账 [33m523[2mms[22m[39m
+ [32m✓[39m verifier/05-frontend.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[90m 102[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 1 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/04-changes.test.ts[2m > [22m升降级与退款[2m > [22mp2 降级下期生效：当期不出负行、不退款
+[31m[1mAssertionError[22m: 降级当期不换计划: expected 'p_starter' to be 'p_scale' // Object.is equality[39m
+
+Expected: [32m"p_s[7mcale[27m"[39m
+Received: [31m"p_s[7mtarter[27m"[39m
+
+[36m [2m❯[22m verifier/04-changes.test.ts:[2m86:46[22m[39m
+    [90m 84| [39m    [90m// 降级不立即换计划、不产生任何负行/退款[39m
+    [90m 85| [39m    [35mconst[39m sub [33m=[39m [35mawait[39m [34mone[39m([32m`SELECT plan_id, pending_plan_id FROM subscr[39m…
+    [90m 86| [39m    [34mexpect[39m([33mString[39m(sub[33m![39m[33m.[39mplan_id)[33m,[39m [32m"降级当期不换计划"[39m)[33m.[39m[34mtoBe[39m([32m"p_scale"[39m)[33m;[39m
+    [90m   | [39m                                             [31m^[39m
+    [90m 87| [39m    [34mexpect[39m([33mString[39m(sub[33m![39m[33m.[39mpending_plan_id)[33m,[39m [32m"降级应挂起到下期"[39m)[33m.[39m[34mtoBe[39m([32m"p_s[39m…
+    [90m 88| [39m    [35mconst[39m linesAfter [33m=[39m [35mawait[39m [34mlinesOf[39m([33mString[39m(inv[33m![39m[33m.[39mid))[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m5 passed[39m[22m[90m (6)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m29 passed[39m[22m[90m (30)[39m
+[2m   Start at [22m 21:01:22
+[2m   Duration [22m 21.11s[2m (transform 161ms, setup 0ms, collect 574ms, tests 15.12s, environment 665ms, prepare 488ms)[22m
+

@@ -1,0 +1,28 @@
+{
+  "method": "solution-ref 与 alt-ref 各自：重建 billingkit 库 → migrate → seed → 重锚(2026-12-27T00:00Z) → POST /api/billing/run ×2 → 导出全部账单；逐行比较 (subscription_id, period_start, amount_cents, status)",
+  "rows": 2100,
+  "nonPeriodFieldDiffRows": 0,
+  "periodStartDiffRows": 100,
+  "distinctPeriodDeltasMs": [
+    46865
+  ],
+  "amountStatusCanonicalSha256": {
+    "solution": "5cd8c653803cfc524f78948b096065892d08dea2a64668ff2a5de267da83d8d2",
+    "alt": "5cd8c653803cfc524f78948b096065892d08dea2a64668ff2a5de267da83d8d2",
+    "equal": true
+  },
+  "seedFingerprint": {
+    "solution": "seed ok: {\"seed\":20261226,\"anchor\":\"2026-12-27T00:00:00.000Z\",\"plans\":5,\"customers\":400,\"subscriptions\":500,\"invoices\":2000,\"adjusted_invoices\":200,\"canceled_subs\":100,\"usage_rows\":120,\"coupon_rows\":80,\"fingerprint_sha256\":\"d7ffc71faddb2cb3736ce7078f9be7f46c1036dafbac49392c729844729858eb\"}",
+    "alt": "seed ok: {\"seed\":20261226,\"anchor\":\"2026-12-27T00:00:00.000Z\",\"plans\":5,\"customers\":400,\"subscriptions\":500,\"invoices\":2000,\"adjusted_invoices\":200,\"canceled_subs\":100,\"usage_rows\":120,\"coupon_rows\":80,\"fingerprint_sha256\":\"d7ffc71faddb2cb3736ce7078f9be7f46c1036dafbac49392c729844729858eb\"}",
+    "equal": true
+  },
+  "invoiceCount": {
+    "solution": 2100,
+    "alt": 2100
+  },
+  "amountSumCents": {
+    "solution": "19109000",
+    "alt": "19109000"
+  },
+  "conclusion": "两实现逐张账单金额与状态全等；唯一差异是 100 张新账的 period_start，差值恒定 = 两次运行墙钟间隔（重锚接缝产物，非实现差异）"
+}
