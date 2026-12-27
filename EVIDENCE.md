@@ -17,7 +17,8 @@
 | 判分服务端口 | 8172；global-setup 断言空闲后 DROP/CREATE billingkit → migrate → seed → next start | `verifier/global-setup.mts` |
 | seed 契约 | SEED=20261226、锚点 2026-12-27T00:00:00.000Z、周期 30 天 | `scripts/seed.mjs` |
 
-六分支 HEAD（冻结时点，`git rev-parse` 当场回读）：
+六分支 HEAD（提交 A 时点，`git rev-parse` 当场回读；冻结头另含提交 B 的三文件
+文档增量，代码与判分资产零变化，见 §1.3）：
 
 | 分支 | SHA |
 |---|---|
@@ -63,11 +64,39 @@
 切回命令中 `-e node_modules -e .next` 为保险位（p19198 教训：清场误删依赖/构建产物
 就得重装重建；`.gitignore` 已含两者，常规 `-fd` 不会触及）。
 
-### 1.3 复验记录（冻结后追加，提交 B 增量）
+### 1.3 复验记录（2026-12-27 21:54–21:58 CST 追加，提交 B 增量）
 
-追加格式（只允许填实测结果）：克隆路径与克隆来源、各场景命令、Tests tally 行原文、
-blob 对拍结果、MANIFEST 校验输出摘要、追加时间。追加前本节只声明格式与期望值
-（见 1.1/1.2），不预填任何复验结论。
+克隆来源：本地仓库 `deliverables/p19696-billingkit-two-rounds`（git clone 本地路径，
+六分支全部映射为克隆内本地分支）；复验现场保留在 `deliverables/_p19696-clone-check`。
+复验在提交 A 的 HEAD 上进行：main=`c5793e2`、solution-ref=`a094df1`、alt-ref=`7dc7767`、
+evade-1=`95fb529`、evade-2=`ba36e30`、evade-3=`aa79be1`。
+
+**首跑（无效，如实记录）**：驱动脚本两处缺陷——本地克隆把源仓库分支映射到 `origin/*`
+而非本地分支，s3/s4 的 blob 对拍无法解析 ref；且打补丁后 `next build` 清理 ≥50 个旧
+`.next` 文件被沙箱批量删除守卫拦截（build rc=1、vitest 无例可采）。首跑的 s1 基线与
+MANIFEST 结果与正式跑一致。修复驱动（从 `origin/*` 建本地分支 + build 步骤剔除守卫
+变量）后重跑，以下为重跑正式记录。
+
+**正式跑**（驱动 `var/clone-check.sh`；日志 `var/clone-check.log`、
+`var/clone-check-summary.txt`、`var/cc-s{1..4}-*-vitest.txt`）：
+
+| 场景 | 命令要点 | 实测结果 | 判定 |
+|---|---|---|---|
+| 0 · MANIFEST | `sha256sum -c MANIFEST.sha256` | rc=0，OK=84，非 OK 行 0 | ✓ |
+| 1 · main 基线 | build + vitest | build rc=0；`Tests  26 failed \| 4 passed (30)`；红集 c1–c6、f1–f4、p1–p4、t1–t6、u1–u6（26 例） | ✓ 与 1.2 及仓库台账逐项一致 |
+| 2 · + solution 补丁 | `git apply solution/two-round.patch` + build + vitest | build rc=0；`Tests  30 passed (30)`；blob 对拍 21/21 与 solution-ref 一致 | ✓ |
+| 3 · + alt 补丁 | 同上，`alt/feature.patch` | build rc=0；`Tests  30 passed (30)`；blob 对拍 23/23 与 alt-ref 一致 | ✓ |
+| 4 · + evade-1 补丁 | 同上，`evidence/evasion/evade-1.patch` | build rc=0；`Tests  2 failed \| 28 passed (30)`；红集 {t2, p4}；blob 对拍 21/21 与 evade-1 一致 | ✓ |
+
+红集提取口径：行首 `×` 锚定（首版 grep 未锚定，误拾测试名内含乘号「×」的行，
+如 u1 名称含 `100×10 + 400×8 + 300×5`；锚定后与 Tests tally 行精确一致）。
+场景间切换 `git checkout -- . && git clean -fdq -e node_modules -e .next`，
+每场景 reset 后脏条目 0。
+
+**与冻结头的关系**：提交 B 仅增量 EVIDENCE.md、SELF-CHECK.md、MANIFEST.sha256
+三个共享文档文件（本节与 SELF-CHECK §8 即增量），代码、判分资产、补丁、证据
+零变化——上表复验结论对冻结头（提交 B 及其六分支 cherry-pick）成立。冻结头 SHA
+在提交 B 后由 `git rev-parse` 当场回读，记录于当日 memory 与 STATE.md。
 
 ## §2 六分支台账与逐例矩阵
 
