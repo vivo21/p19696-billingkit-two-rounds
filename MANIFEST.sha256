@@ -1,11 +1,12 @@
 # MANIFEST.sha256 — 六分支逐字节一致的交付文件（排除 23 个分支自有文件与 MANIFEST 本身）
 # 生成: sha256(工作区共享文件原始字节，含 evidence/raw 原始台账；.gitattributes 的 * -text 关闭转换，blob=磁盘字节)。
 # 覆盖: 共享代码/配置 38 + 文档 6 + 补丁 5 + 证据 35 = 84 项。分支自有文件的 git-blob 表见 EVIDENCE.md §5.3。
+# 提交 B 重算：仅 EVIDENCE.md / SELF-CHECK.md / MANIFEST.sha256 三文件变化（克隆复验记录追加），其余 82 项哈希与提交 A 一致。
 705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da *.gitattributes
 5a831e65c46649e5519e1377037b06a9ca0fa81d61b9e13f32ab7c815320b391 *.gitignore
-d17cdea6af4c30b132cefbd30c6df036da4a6422932a9797a3699915a7a19a56 *EVIDENCE.md
+6328179fa1e14177c1c2485efc731d9aad5b2edd579e3f39b975e53bb47fbcac *EVIDENCE.md
 ff03cb61667ddc27463842689786cb67dc856936c4a457ecf3a59d94656def9b *README.md
-85a3a9f0bd88b35149dd6cd63743be8785e80ae316c77edb430210c2e01f169c *SELF-CHECK.md
+4c3e2ea74c83dbb89dfc25652ee697738cc4412be5c36b232be8dd59d968bb98 *SELF-CHECK.md
 5e79a621aa1c11abae429a75ca7012745c7be63094bdecb3143bf2ff3103bd96 *SOURCES.md
 bb672b44fc224d77294c5dd12e3023952e000f625fb905302d1993b48719cc95 *TASK.md
 33bb8d4ef580124b37338d81123d4724137af48a46c2c77b1814731b64ddae01 *alt/feature.patch

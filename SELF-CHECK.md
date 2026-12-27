@@ -66,7 +66,8 @@
   `git apply --check` 全 OK；完整 apply + blob 对拍 + 判分在克隆复验执行（EVIDENCE §1）。
 - `MANIFEST.sha256` 收共享层 84 项（38 代码/配置 + 6 文档 + 5 补丁 + 35 证据），
   排除自身；分支差异文件不入 MANIFEST、由 blob 表兜底（EVIDENCE §5.4）。
-- 全新空目录 clone 复验：**待跑**（冻结前最后一步），结果追加 EVIDENCE §1.3 与本文件 §8。
+- 全新空目录 clone 复验：**已跑**（2026-12-27 21:54–21:58，现场 `deliverables/_p19696-clone-check`），
+  四场景全部符合预期，记录见 EVIDENCE §1.3 与本文件 §8。
 
 ## 5. 自述数字与实测一致
 
@@ -111,8 +112,18 @@
 6. 平台 `hand_in_window_hours` 实测恒 72h：中标后交付窗口按 72h 规划（题包本体
    无时间依赖，重锚后台账与判分日期无关）。
 
-## 8. 克隆复验记录与交付记录（冻结后追加）
+## 8. 克隆复验记录与交付记录
 
-追加规则（与 EVIDENCE §1.3 同步）：只允许填实测结果——克隆路径与来源、四场景命令、
-Tests tally 行原文、blob 对拍结果、MANIFEST 校验输出、追加时间。交付记录
-（仓库、分支、提交链、知识包）在主人放行后填写。
+**克隆复验记录（2026-12-27 21:54–21:58 CST 追加，提交 B 增量）**：全新空目录
+`deliverables/_p19696-clone-check` 克隆本地仓库，在提交 A 的 HEAD 上复验（六分支
+SHA 见 EVIDENCE §0/§1.3）。四场景全部符合 EVIDENCE §1.2 期望值：MANIFEST 84/84 OK；
+基线 build rc=0、`Tests  26 failed | 4 passed (30)`、红集与仓库台账逐项一致（绿恰
+r1–r4）；solution 补丁 30/30 且 21/21 blob 一致；alt 补丁 30/30 且 23/23 一致；
+evade-1 补丁 `Tests  2 failed | 28 passed (30)`、红集 {t2, p4}、21/21 一致。
+首跑 s2–s4 曾因沙箱批量删除守卫拦截 build 而无效（s1 与 MANIFEST 结果一致），
+修复驱动后重跑，过程如实记录于 EVIDENCE §1.3。§4 的克隆复验项据此关闭。
+提交 B 仅增量三个共享文档文件（EVIDENCE/SELF-CHECK/MANIFEST），代码与判分资产
+零变化，复验结论对冻结头成立。
+
+**交付记录（主人放行后填写）**：仓库、分支、提交链、POST solution 回执、知识包，
+待放行链执行后补。
