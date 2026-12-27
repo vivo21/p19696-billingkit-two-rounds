@@ -57,7 +57,12 @@ export async function api(
   p: string,
   opts: { body?: unknown } = {},
 ): Promise<ApiResult> {
-  const headers: Record<string, string> = {};
+  // 逐请求关闭连接：Node 全局 fetch（undici）默认 keep-alive 复用连接，而 Next 的
+  // HTTP 服务 keep-alive 超时约 5 秒；用例之间 resetDb 重灌种子若把空闲间隔拉过 5 秒，
+  // 在已被服务端半关闭的连接上发 POST 会偶发 fetch failed / ECONNRESET
+  // （审核轮 12-27 复跑 evade-1 实测一次 r3 假红）。本地回环新建连接的开销可忽略，
+  // 把网络时序从判分变量里去掉。
+  const headers: Record<string, string> = { connection: "close" };
   if (opts.body !== undefined) headers["content-type"] = "application/json";
   const res = await fetch(`${BASE}${p}`, {
     method,
