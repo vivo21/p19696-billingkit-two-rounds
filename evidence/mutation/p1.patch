@@ -1,0 +1,13 @@
+diff --git a/lib/service/billing.ts b/lib/service/billing.ts
+index 52c5c3c..cf158c1 100644
+--- a/lib/service/billing.ts
++++ b/lib/service/billing.ts
+@@ -34,7 +34,7 @@ export async function runBilling(now = new Date()): Promise<{ issued: number; ad
+           ORDER BY id LIMIT 1 FOR UPDATE`,
+         [now.toISOString()],
+       );
+-      if (trial.rowCount) {
++      if (false && trial.rowCount) {
+         await c.query(`UPDATE subscriptions SET status = 'active' WHERE id = $1`, [trial.rows[0].id]);
+         return { inserted: false, isTrialConversion: true };
+       }

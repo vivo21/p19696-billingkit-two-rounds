@@ -1,0 +1,48 @@
+
+> billingkit@0.1.0 build
+> next build
+
+ ⚠ Invalid next.config.mjs options detected: 
+ ⚠     Unrecognized key(s) in object: 'telemetry'
+ ⚠ See more info here: https://nextjs.org/docs/messages/invalid-next-config
+   ▲ Next.js 15.5.31
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 1818ms
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/3) ...
+ ✓ Generating static pages (3/3)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                     Size  First Load JS
+┌ ƒ /                                          168 B         103 kB
+├ ○ /_not-found                                993 B         104 kB
+├ ƒ /api/billing/run                           168 B         103 kB
+├ ƒ /api/health                                168 B         103 kB
+├ ƒ /api/invoices                              168 B         103 kB
+├ ƒ /api/invoices/[iid]                        168 B         103 kB
+├ ƒ /api/plans                                 168 B         103 kB
+├ ƒ /api/plans/[pid]                           168 B         103 kB
+├ ƒ /api/subscriptions                         168 B         103 kB
+├ ƒ /api/subscriptions/[sid]                   168 B         103 kB
+├ ƒ /api/subscriptions/[sid]/cancel            168 B         103 kB
+├ ƒ /api/subscriptions/[sid]/change-plan       168 B         103 kB
+├ ƒ /api/subscriptions/[sid]/change-preview    168 B         103 kB
+├ ƒ /api/subscriptions/[sid]/convert           168 B         103 kB
+├ ƒ /api/subscriptions/[sid]/coupon            168 B         103 kB
+├ ƒ /api/subscriptions/[sid]/extend-trial      168 B         103 kB
+├ ƒ /api/subscriptions/[sid]/refund            168 B         103 kB
+├ ƒ /api/subscriptions/[sid]/usage             168 B         103 kB
+├ ƒ /invoices                                  168 B         103 kB
+└ ƒ /invoices/[iid]                            694 B         103 kB
++ First Load JS shared by all                 103 kB
+  ├ chunks/255-7494a9ede854e6b1.js           46.6 kB
+  ├ chunks/4bd1b696-c023c6e3521b1417.js      54.2 kB
+  └ other shared chunks (total)              1.95 kB
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

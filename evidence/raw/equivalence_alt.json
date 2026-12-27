@@ -1,0 +1,11 @@
+{
+  "tag": "alt",
+  "branch": "alt-ref",
+  "head": "1b2c81e",
+  "seed": "seed ok: {\"seed\":20261226,\"anchor\":\"2026-12-27T00:00:00.000Z\",\"plans\":5,\"customers\":400,\"subscriptions\":500,\"invoices\":2000,\"adjusted_invoices\":200,\"canceled_subs\":100,\"usage_rows\":120,\"coupon_rows\":80,\"fingerprint_sha256\":\"d7ffc71faddb2cb3736ce7078f9be7f46c1036dafbac49392c729844729858eb\"}",
+  "issued_run1": 100,
+  "issued_run2": 0,
+  "invoice_count": 2100,
+  "amount_sum_cents": "19109000",
+  "canonical_sha256": "7db5f5525c88a2d0148025799e7e35ab0b8fc35dfc6e87fcb33bde9730d068cb"
+}
