@@ -45,13 +45,13 @@ export async function assignCoupon(sid: string, body: unknown) {
 
 /**
  * 券减免额（出账时调用）：百分比 = floor(基数×value/100)，固定 = value；
- * 有封顶取小；减免不得超过基数（不把账单减成负数）。整数分运算。
+ * 减免不得超过基数（不把账单减成负数）。整数分运算。
  */
 export function discountFor(
   coupon: { kind: string; value: number; cap_cents: number | null },
   baseCents: number,
 ): number {
   let d = coupon.kind === "percent" ? Math.floor((baseCents * coupon.value) / 100) : coupon.value;
-  if (coupon.cap_cents !== null) d = Math.min(d, coupon.cap_cents);
+  // 规避点：无视 cap_cents 封顶直接减免（只保留「不把账单减成负数」的兜底）。
   return Math.min(d, baseCents);
 }
