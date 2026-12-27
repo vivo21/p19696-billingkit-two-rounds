@@ -20,6 +20,24 @@ export const subCreateSchema = z.object({
   plan_id: z.string(),
 });
 
+// 第一轮变更：trial 旗标开 14 天试用订阅（不出首期账）。
+export const trialSubCreateSchema = subCreateSchema.extend({
+  trial: z.boolean().optional(),
+});
+
+// 第二轮变更：用量上报（units 允许为负，冲正行抵当期）。
+export const usageReportSchema = z.object({
+  units: z.number().int(),
+});
+
+export const couponAssignSchema = z.object({
+  coupon_id: z.string().min(1),
+});
+
+export const changePlanSchema = z.object({
+  plan_id: z.string().min(1),
+});
+
 export const paginationSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   offset: z.coerce.number().int().min(0).default(0),
