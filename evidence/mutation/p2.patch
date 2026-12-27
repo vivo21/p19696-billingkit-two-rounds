@@ -1,0 +1,13 @@
+diff --git a/lib/service/usage.ts b/lib/service/usage.ts
+index 042e44f..9ec2840 100644
+--- a/lib/service/usage.ts
++++ b/lib/service/usage.ts
+@@ -34,7 +34,7 @@ export async function tierCostFor(c: PoolClient, billedUnits: number): Promise<n
+   let cost = 0;
+   for (const t of tiers.rows) {
+     const cap = t.up_to === null ? Number.MAX_SAFE_INTEGER : Number(t.up_to);
+-    const take = Math.min(left, cap - prevBound);
++    const take = Math.min(left, cap); // PROBE-P2
+     if (take > 0) {
+       cost += take * Number(t.unit_cents);
+       left -= take;

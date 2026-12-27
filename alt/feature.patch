@@ -1,0 +1,1133 @@
+diff --git a/app/api/subscriptions/[sid]/change-plan/route.ts b/app/api/subscriptions/[sid]/change-plan/route.ts
+new file mode 100644
+index 0000000..f63e351
+--- /dev/null
++++ b/app/api/subscriptions/[sid]/change-plan/route.ts
+@@ -0,0 +1,14 @@
++import { changePlan } from "@/lib/service/changes";
++import { readJson, ok, toResponse } from "@/lib/api";
++
++export const dynamic = "force-dynamic";
++
++/** 变更计划：升级立即补差，降级挂起到下期（p1/p2）。 */
++export async function POST(req: Request, ctx: { params: Promise<{ sid: string }> }) {
++  try {
++    const { sid } = await ctx.params;
++    return ok(await changePlan(sid, await readJson(req)));
++  } catch (e) {
++    return toResponse(e);
++  }
++}
+\ No newline at end of file
+diff --git a/app/api/subscriptions/[sid]/change-preview/route.ts b/app/api/subscriptions/[sid]/change-preview/route.ts
+new file mode 100644
+index 0000000..ee43364
+--- /dev/null
++++ b/app/api/subscriptions/[sid]/change-preview/route.ts
+@@ -0,0 +1,15 @@
++import { previewChange } from "@/lib/service/changes";
++import { ok, toResponse } from "@/lib/api";
++
++export const dynamic = "force-dynamic";
++
++/** 升级预览：与 change-plan 升级同口径的补差金额（f4 的数据源）。 */
++export async function GET(req: Request, ctx: { params: Promise<{ sid: string }> }) {
++  try {
++    const { sid } = await ctx.params;
++    const planId = new URL(req.url).searchParams.get("plan_id");
++    return ok(await previewChange(sid, planId));
++  } catch (e) {
++    return toResponse(e);
++  }
++}
+\ No newline at end of file
+diff --git a/app/api/subscriptions/[sid]/convert/route.ts b/app/api/subscriptions/[sid]/convert/route.ts
+new file mode 100644
+index 0000000..9f0fade
+--- /dev/null
++++ b/app/api/subscriptions/[sid]/convert/route.ts
+@@ -0,0 +1,14 @@
++import { convertTrialToPaid } from "@/lib/service/subscriptions";
++import { ok, toResponse } from "@/lib/api";
++
++export const dynamic = "force-dynamic";
++
++/** 试用转付费：剩余天数折算首期账单（t2/t6）。 */
++export async function POST(_req: Request, ctx: { params: Promise<{ sid: string }> }) {
++  try {
++    const { sid } = await ctx.params;
++    return ok(await convertTrialToPaid(sid));
++  } catch (e) {
++    return toResponse(e);
++  }
++}
+\ No newline at end of file
+diff --git a/app/api/subscriptions/[sid]/coupon/route.ts b/app/api/subscriptions/[sid]/coupon/route.ts
+new file mode 100644
+index 0000000..47c2acd
+--- /dev/null
++++ b/app/api/subscriptions/[sid]/coupon/route.ts
+@@ -0,0 +1,14 @@
++import { assignCoupon } from "@/lib/service/coupons";
++import { readJson, ok, toResponse } from "@/lib/api";
++
++export const dynamic = "force-dynamic";
++
++/** 指派优惠券到订阅：出账时核销到当期账单（c 组）。 */
++export async function PUT(req: Request, ctx: { params: Promise<{ sid: string }> }) {
++  try {
++    const { sid } = await ctx.params;
++    return ok(await assignCoupon(sid, await readJson(req)));
++  } catch (e) {
++    return toResponse(e);
++  }
++}
+\ No newline at end of file
+diff --git a/app/api/subscriptions/[sid]/extend-trial/route.ts b/app/api/subscriptions/[sid]/extend-trial/route.ts
+new file mode 100644
+index 0000000..7a68cb5
+--- /dev/null
++++ b/app/api/subscriptions/[sid]/extend-trial/route.ts
+@@ -0,0 +1,14 @@
++import { extendTrial } from "@/lib/service/subscriptions";
++import { ok, toResponse } from "@/lib/api";
++
++export const dynamic = "force-dynamic";
++
++/** 延长试用：只允许一次（t4）。 */
++export async function POST(_req: Request, ctx: { params: Promise<{ sid: string }> }) {
++  try {
++    const { sid } = await ctx.params;
++    return ok(await extendTrial(sid));
++  } catch (e) {
++    return toResponse(e);
++  }
++}
+\ No newline at end of file
+diff --git a/app/api/subscriptions/[sid]/refund/route.ts b/app/api/subscriptions/[sid]/refund/route.ts
+new file mode 100644
+index 0000000..a671013
+--- /dev/null
++++ b/app/api/subscriptions/[sid]/refund/route.ts
+@@ -0,0 +1,14 @@
++import { refundSubscription } from "@/lib/service/changes";
++import { ok, toResponse } from "@/lib/api";
++
++export const dynamic = "force-dynamic";
++
++/** 退款：按未使用天数折算到分、不超实付、落负行（p3/p4/c6）。 */
++export async function POST(_req: Request, ctx: { params: Promise<{ sid: string }> }) {
++  try {
++    const { sid } = await ctx.params;
++    return ok(await refundSubscription(sid));
++  } catch (e) {
++    return toResponse(e);
++  }
++}
+\ No newline at end of file
+diff --git a/app/api/subscriptions/[sid]/usage/route.ts b/app/api/subscriptions/[sid]/usage/route.ts
+new file mode 100644
+index 0000000..f4a5bb0
+--- /dev/null
++++ b/app/api/subscriptions/[sid]/usage/route.ts
+@@ -0,0 +1,14 @@
++import { reportUsage } from "@/lib/service/usage";
++import { readJson, ok, toResponse } from "@/lib/api";
++
++export const dynamic = "force-dynamic";
++
++/** 用量上报：units 允许为负（冲正），逐行落库（u5/u6）。 */
++export async function POST(req: Request, ctx: { params: Promise<{ sid: string }> }) {
++  try {
++    const { sid } = await ctx.params;
++    return ok(await reportUsage(sid, await readJson(req)));
++  } catch (e) {
++    return toResponse(e);
++  }
++}
+\ No newline at end of file
+diff --git a/app/invoices/[iid]/page.tsx b/app/invoices/[iid]/page.tsx
+index b0b6ad9..b7f9b4c 100644
+--- a/app/invoices/[iid]/page.tsx
++++ b/app/invoices/[iid]/page.tsx
+@@ -1,10 +1,12 @@
+ import { getInvoiceDetail } from "@/lib/service/invoices";
++import { InvoiceDetail } from "@/components/InvoiceDetail";
+ 
+ export const dynamic = "force-dynamic";
+ 
+ /**
+  * 账单明细页：逐行 kind/description/amount。
+- * f1（明细显示折算行使金额可追溯）在两轮变更后在此扩展——基线只有周期费与手工减免。
++ * 两轮变更后改用 InvoiceDetail 组件：折算/量费/券减免/补差/退款逐行可追溯，
++ * 合计与账单面额一致性当场标出（f1 的页面落点；组件契约由 verifier 05 判分）。
+  */
+ export default async function InvoiceDetailPage({ params }: { params: Promise<{ iid: string }> }) {
+   const { iid } = await params;
+@@ -12,14 +14,21 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{
+   return (
+     <main>
+       <h1 data-testid="invoice-head">{invoice.id}</h1>
+-      <ul data-testid="invoice-lines">
+-        {lines.map((l) => (
+-          <li key={l.id} data-testid={`line-${l.kind}`}>
+-            {l.description}：{l.amount_cents} 分
+-          </li>
+-        ))}
+-      </ul>
+-      <p data-testid="invoice-total-cents">{invoice.amount_cents}</p>
++      <InvoiceDetail
++        invoice={{
++          id: String(invoice.id),
++          amount_cents: Number(invoice.amount_cents),
++          period_start: String(invoice.period_start),
++          period_end: String(invoice.period_end),
++          status: String(invoice.status),
++        }}
++        lines={lines.map((l) => ({
++          id: Number(l.id),
++          kind: String(l.kind),
++          description: String(l.description),
++          amount_cents: Number(l.amount_cents),
++        }))}
++      />
+     </main>
+   );
+-}
++}
+\ No newline at end of file
+diff --git a/components/CouponPicker.tsx b/components/CouponPicker.tsx
+new file mode 100644
+index 0000000..8f86fa4
+--- /dev/null
++++ b/components/CouponPicker.tsx
+@@ -0,0 +1,48 @@
++"use client";
++
++// 券下拉：每张券给出「可用 / 不可用 + 原因」，不可用的置灰——
++// 原因文案是契约的一部分（TASK §3.7 f2），不允许只置灰不说明。
++export interface CouponOption {
++  id: string;
++  label: string;
++  applicable: boolean;
++  reason?: string;
++}
++
++export function CouponPicker({
++  coupons,
++  onAssign,
++}: {
++  coupons: CouponOption[];
++  onAssign?: (couponId: string) => void;
++}) {
++  return (
++    <div data-testid="coupon-picker">
++      <label htmlFor="coupon-select">选择优惠券</label>
++      <select
++        id="coupon-select"
++        data-testid="coupon-select"
++        defaultValue=""
++        onChange={(e) => {
++          const v = e.target.value;
++          if (v && onAssign) onAssign(v);
++        }}
++      >
++        <option value="">不使用道具券</option>
++        {coupons.map((c) => (
++          <option key={c.id} value={c.id} disabled={!c.applicable} data-testid={`coupon-${c.id}`}>
++            {c.label}
++            {c.applicable ? "" : `（${c.reason ?? "不可用"}）`}
++          </option>
++        ))}
++      </select>
++      {coupons
++        .filter((c) => !c.applicable && c.reason)
++        .map((c) => (
++          <p key={`reason-${c.id}`} data-testid={`coupon-reason-${c.id}`}>
++            {c.reason}
++          </p>
++        ))}
++    </div>
++  );
++}
+\ No newline at end of file
+diff --git a/components/InvoiceDetail.tsx b/components/InvoiceDetail.tsx
+new file mode 100644
+index 0000000..b612022
+--- /dev/null
++++ b/components/InvoiceDetail.tsx
+@@ -0,0 +1,50 @@
++"use client";
++
++// 账单明细：逐行展示费用构成（周期费/试用折算/量费/券减免/补差/退款），
++// 合计 = 各行金额之和，且与账单面额一致——「金额可追溯」的落点（TASK §3.7 f1）。
++export interface InvoiceLine {
++  id: number;
++  kind: string;
++  description: string;
++  amount_cents: number;
++}
++
++export interface InvoiceView {
++  id: string;
++  amount_cents: number;
++  period_start: string;
++  period_end: string;
++  status: string;
++}
++
++const KIND_LABEL: Record<string, string> = {
++  period_fee: "周期费",
++  trial_prorate: "试用折算",
++  usage_fee: "用量费",
++  coupon_discount: "券减免",
++  plan_change: "计划变更补差",
++  refund: "退款",
++  manual_adjust: "手工调整",
++};
++
++export function InvoiceDetail({ invoice, lines }: { invoice: InvoiceView; lines: InvoiceLine[] }) {
++  const total = lines.reduce((sum, l) => sum + Number(l.amount_cents), 0);
++  return (
++    <section data-testid="invoice-detail" data-invoice-id={invoice.id}>
++      <h2 data-testid="invoice-amount">{invoice.amount_cents}</h2>
++      <ul>
++        {lines.map((l) => (
++          <li key={l.id} data-testid={`line-${l.kind}`} data-amount={l.amount_cents}>
++            <span data-testid={`line-label-${l.kind}`}>{KIND_LABEL[l.kind] ?? l.kind}</span>
++            <span data-testid={`line-desc-${l.kind}`}>{l.description}</span>
++            <span data-testid={`line-amount-${l.kind}`}>{l.amount_cents}</span>
++          </li>
++        ))}
++      </ul>
++      <p data-testid="invoice-total">{total}</p>
++      <p data-testid="invoice-total-matches" data-matches={total === Number(invoice.amount_cents)}>
++        {total === Number(invoice.amount_cents) ? "合计与账单一致" : "合计与账单不一致"}
++      </p>
++    </section>
++  );
++}
+\ No newline at end of file
+diff --git a/components/TrialBadge.tsx b/components/TrialBadge.tsx
+new file mode 100644
+index 0000000..4774d60
+--- /dev/null
++++ b/components/TrialBadge.tsx
+@@ -0,0 +1,12 @@
++"use client";
++
++// 试用徽标：订阅处于试用期才渲染，显示剩余天数（向上取整，不足一天按一天）。
++// 非试用订阅不渲染任何徽标节点——「没有徽标」本身就是断言（TASK §3.7 f3）。
++export function TrialBadge({ status, daysLeft }: { status: string; daysLeft: number }) {
++  if (status !== "trial" || daysLeft <= 0) return null;
++  return (
++    <span data-testid="trial-badge" data-days-left={daysLeft}>
++      试用中·剩余{daysLeft}天
++    </span>
++  );
++}
+\ No newline at end of file
+diff --git a/components/UpgradePreview.tsx b/components/UpgradePreview.tsx
+new file mode 100644
+index 0000000..e0eb528
+--- /dev/null
++++ b/components/UpgradePreview.tsx
+@@ -0,0 +1,60 @@
++"use client";
++
++import { useEffect, useState } from "react";
++
++// 升级预览：选目标计划后请求预览接口，展示按剩余天数折算的补差金额。
++// 金额文案与接口返回一致（TASK §3.7 f4）；请求路径是契约：
++// GET /api/subscriptions/{sid}/change-preview?plan_id=...
++export interface PreviewState {
++  diff_cents: number;
++  remaining_days: number;
++}
++
++export function UpgradePreview({
++  subscriptionId,
++  planId,
++}: {
++  subscriptionId: string;
++  planId: string | null;
++}) {
++  const [state, setState] = useState<PreviewState | null>(null);
++  const [error, setError] = useState<string | null>(null);
++
++  useEffect(() => {
++    if (!planId) {
++      setState(null);
++      return;
++    }
++    let cancelled = false;
++    (async () => {
++      try {
++        const res = await fetch(
++          `/api/subscriptions/${subscriptionId}/change-preview?plan_id=${encodeURIComponent(planId)}`,
++        );
++        if (!res.ok) throw new Error(`预览失败 ${res.status}`);
++        const json = (await res.json()) as PreviewState;
++        if (!cancelled) {
++          setState({ diff_cents: Number(json.diff_cents), remaining_days: Number(json.remaining_days) });
++          setError(null);
++        }
++      } catch (e) {
++        if (!cancelled) setError((e as Error).message);
++      }
++    })();
++    return () => {
++      cancelled = true;
++    };
++  }, [subscriptionId, planId]);
++
++  return (
++    <div data-testid="upgrade-preview">
++      {error && <p data-testid="preview-error">{error}</p>}
++      {state && (
++        <>
++          <p data-testid="preview-amount">{state.diff_cents}</p>
++          <p data-testid="preview-days">剩余{state.remaining_days}天</p>
++        </>
++      )}
++    </div>
++  );
++}
+\ No newline at end of file
+diff --git a/lib/service/billing.ts b/lib/service/billing.ts
+index 5c02918..894eb79 100644
+--- a/lib/service/billing.ts
++++ b/lib/service/billing.ts
+@@ -1,17 +1,25 @@
+ import { withTransaction } from "../db";
+ import { newId } from "../api";
+ import { chargeInvoice } from "../pay";
++import { tierCostFor } from "./usage";
++import { discountFor } from "./coupons";
+ import { PERIOD_DAYS } from "./subscriptions";
+ 
+ const DAY = 86_400_000;
+ 
+ /**
+- * 周期出账（第 0 轮的唯一作业，也是回归 r1/r4 的被测对象）：
++ * 周期出账（两轮变更后仍保持第 0 轮的「不漏不重」语义）：
+  * 对 current_period_start <= now 的在册订阅，补出当期账单再把周期推进一格。
+  *
+  * 「不漏不重」的机制：UNIQUE(subscription_id, period_start) + ON CONFLICT DO NOTHING。
+  * 重复执行同一周期只撞约束、不产生第二张账；周期推进只在真正插入账单（或该期本就存在）
+  * 之后发生，作业中途失败重跑会从同一格继续，不会跳期。
++ *
++ * 两轮变更新增（都不破坏旧语义）：
++ * 1. 试用自动转（t5）：status='trial' 且试用已结束的订阅，转 active 并出全额首期账；
++ * 2. 量费（u 组）：开账单时聚合并计算刚过去那一格周期的用量，超出配额部分按阶梯落 usage_fee 行；
++ * 3. 券消费（c 组）：指派中的券在开账单时核销，落 coupon_discount 负行；
++ * 4. 降级切换（p2）：挂起的降级计划在出下一格账单时生效，按新计划价格计费。
+  */
+ export async function runBilling(now = new Date()): Promise<{ issued: number; advanced: number }> {
+   let issued = 0;
+@@ -19,8 +27,20 @@ export async function runBilling(now = new Date()): Promise<{ issued: number; ad
+   // 逐订阅小事务：一个订阅失败不影响其余，重跑语义清晰（台账里如实记录每轮计数）。
+   for (;;) {
+     const due = await withTransaction(async (c) => {
++      // 先处理到期的试用订阅：转 active 后由下面的主循环统一出账。
++      const trial = await c.query(
++        `SELECT id FROM subscriptions
++          WHERE status = 'trial' AND trial_ends_at <= $1
++          ORDER BY id LIMIT 1 FOR UPDATE`,
++        [now.toISOString()],
++      );
++      if (trial.rowCount) {
++        await c.query(`UPDATE subscriptions SET status = 'active' WHERE id = $1`, [trial.rows[0].id]);
++        return { inserted: false, isTrialConversion: true };
++      }
++
+       const s = await c.query(
+-        `SELECT id, plan_id, current_period_start, current_period_end
++        `SELECT id, plan_id, pending_plan_id, pending_coupon_id, current_period_start, current_period_end
+            FROM subscriptions
+           WHERE status = 'active' AND current_period_start <= $1
+           ORDER BY id
+@@ -30,8 +50,17 @@ export async function runBilling(now = new Date()): Promise<{ issued: number; ad
+       );
+       if (!s.rowCount) return null;
+       const sub = s.rows[0];
+-      const plan = await c.query(`SELECT monthly_cents FROM plans WHERE id = $1`, [sub.plan_id]);
++
++      // 降级挂起：出下一格账单时切换计划、按新价计费（p2）。
++      let planId = String(sub.plan_id);
++      if (sub.pending_plan_id) {
++        planId = String(sub.pending_plan_id);
++        await c.query(`UPDATE subscriptions SET plan_id = $2, pending_plan_id = NULL WHERE id = $1`, [sub.id, planId]);
++      }
++      const plan = await c.query(`SELECT monthly_cents, included_units FROM plans WHERE id = $1`, [planId]);
+       const cents = Number(plan.rows[0].monthly_cents);
++      const included = Number(plan.rows[0].included_units);
++
+       const invId = newId("inv");
+       const ins = await c.query(
+         `INSERT INTO invoices (id, subscription_id, period_start, period_end, amount_cents, status, issued_at)
+@@ -40,15 +69,72 @@ export async function runBilling(now = new Date()): Promise<{ issued: number; ad
+          RETURNING id`,
+         [invId, sub.id, sub.current_period_start, sub.current_period_end, cents, now.toISOString()],
+       );
++      let amount = cents;
+       if (ins.rowCount) {
+         await c.query(`INSERT INTO invoice_lines (invoice_id, kind, description, amount_cents) VALUES ($1,'period_fee',$2,$3)`, [
+           invId,
+-          `周期费 ${new Date(sub.current_period_start).toISOString().slice(0, 10)} 起 ${PERIOD_DAYS} 天`,
++          `周期费 ${new Date(String(sub.current_period_start)).toISOString().slice(0, 10)} 起 ${PERIOD_DAYS} 天`,
+           cents,
+         ]);
+-        chargeInvoice(invId, cents);
++
++        // 量费：聚合「刚过去的那一格」周期的用量（含冲正负行），超出配额部分按阶梯计费。
++        // 周期格 = 本次开账单的 [current_period_start, current_period_end) 往前推一格。
++        // 边界在 SQL 内取自订阅行本身：pg 把 timestamptz 解成 JS Date（毫秒精度），
++        // 经 JS 回灌参数会丢微秒，边界比较必须留在库内完成。
++        const usage = await c.query(
++          `SELECT COALESCE(SUM(units), 0)::int AS total
++             FROM usage_events
++            WHERE subscription_id = $1
++              AND reported_at >= (SELECT current_period_start - $2::int * interval '1 day'
++                                    FROM subscriptions WHERE id = $1)
++              AND reported_at <  (SELECT current_period_start FROM subscriptions WHERE id = $1)`,
++          [sub.id, String(PERIOD_DAYS)],
++        );
++        const totalUnits = Number(usage.rows[0].total);
++        const billedUnits = Math.max(0, totalUnits - included);
++        const usageCost = await tierCostFor(c, billedUnits);
++        if (usageCost > 0) {
++          await c.query(
++            `INSERT INTO invoice_lines (invoice_id, kind, description, amount_cents) VALUES ($1,'usage_fee',$2,$3)`,
++            [invId, `用量费：上期共 ${totalUnits} 单位，配额 ${included}，计费 ${billedUnits} 单位`, usageCost],
++          );
++          amount += usageCost;
++        }
++
++        // 券消费：指派中的券核销到本期账单（c 组）。核销行与减免行同事务落库。
++        if (sub.pending_coupon_id) {
++          const coupon = await c.query(`SELECT * FROM coupons WHERE id = $1`, [sub.pending_coupon_id]);
++          if (coupon.rowCount) {
++            const cp = coupon.rows[0];
++            const discount = discountFor(
++              { kind: String(cp.kind), value: Number(cp.value), cap_cents: cp.cap_cents === null ? null : Number(cp.cap_cents) },
++              amount,
++            );
++            if (discount > 0) {
++              await c.query(
++                `INSERT INTO invoice_lines (invoice_id, kind, description, amount_cents) VALUES ($1,'coupon_discount',$2,$3)`,
++                [invId, `券减免 ${cp.kind === "percent" ? `${Number(cp.value)}%` : "固定"}${cp.cap_cents !== null ? `（封顶 ${Number(cp.cap_cents)} 分）` : ""}`, -discount],
++              );
++              // alt 口径：核销行同时快照「本张账单的周期起点」（005 迁移加的列）。
++              // 快照取自刚插入的账单行而不是订阅行：账单的 period_start 是经 JS Date
++              // 往返写进去的（毫秒精度），从订阅行另取会带 µs 精度，两者在 µs 位失配，
++              // 之后与 current_period_start 的等值比较就会漏判。同源取值才可比。
++              await c.query(
++                `INSERT INTO coupon_redemptions (coupon_id, invoice_id, discount_cents, period_start)
++                 VALUES ($1, $2, $3, (SELECT period_start FROM invoices WHERE id = $2))`,
++                [cp.id, invId, discount],
++              );
++              amount -= discount;
++            }
++          }
++          await c.query(`UPDATE subscriptions SET pending_coupon_id = NULL WHERE id = $1`, [sub.id]);
++        }
++
++        // 账单面额 = 周期费 + 量费 - 券减免（行金额之和恒等于面额，f1 的库内对应）。
++        await c.query(`UPDATE invoices SET amount_cents = $2 WHERE id = $1`, [invId, amount]);
++        chargeInvoice(invId, amount);
+       }
+-      const next = new Date(new Date(sub.current_period_end).getTime() + PERIOD_DAYS * DAY);
++      const next = new Date(new Date(String(sub.current_period_end)).getTime() + PERIOD_DAYS * DAY);
+       await c.query(`UPDATE subscriptions SET current_period_start = $2, current_period_end = $3 WHERE id = $1`, [
+         sub.id,
+         sub.current_period_end,
+@@ -58,7 +144,7 @@ export async function runBilling(now = new Date()): Promise<{ issued: number; ad
+     });
+     if (!due) break;
+     if (due.inserted) issued++;
+-    advanced++;
++    if (!("isTrialConversion" in due) || !due.isTrialConversion) advanced++;
+   }
+   return { issued, advanced };
+-}
++}
+\ No newline at end of file
+diff --git a/lib/service/changes.ts b/lib/service/changes.ts
+new file mode 100644
+index 0000000..7057c78
+--- /dev/null
++++ b/lib/service/changes.ts
+@@ -0,0 +1,135 @@
++import { withTransaction } from "../db";
++import { ApiError } from "../api";
++import { changePlanSchema, parse } from "../validation";
++import { sqlProrate } from "./prorate";
++
++const DAY = 86_400_000;
++
++/**
++ * 找到「包含 now 的当期账单」：升级补差与退款都落在它上面。
++ * 为什么按 period_start <= now < period_end 找而不是按最新一张：
++ * 出账作业可能已把周期推进到未来一格，此时包含现在的仍是上一格那张账。
++ */
++async function currentInvoiceContainingNow(c: { query: (sql: string, p?: unknown[]) => Promise<{ rows: Record<string, unknown>[]; rowCount: number | null }> }, sid: string) {
++  const now = new Date();
++  const r = await c.query(
++    `SELECT id, amount_cents, period_end FROM invoices
++      WHERE subscription_id = $1 AND period_start <= $2 AND period_end > $2
++      ORDER BY period_start DESC LIMIT 1`,
++    [sid, now.toISOString()],
++  );
++  return r.rowCount ? r.rows[0] : null;
++}
++
++/**
++ * 变更计划（第二轮变更）：
++ * - 升级（新月费 > 旧月费）：立即生效，补差 = floor((新-旧) × 剩余天数 / 30)，
++ *   剩余天数 = ceil((当期账单 period_end - now)/天)，落 plan_change 行并加进账单金额；
++ * - 降级：挂起到下期（pending_plan_id），当期不出负行、不退款（p2 靶），
++ *   出账作业在下期出账时切换计划并按新价计费。
++ * 非 active 订阅、停售/相同计划 → 4xx；无当期账单的升级 → 409。
++ */
++export async function changePlan(sid: string, body: unknown) {
++  const v = parse(changePlanSchema, body);
++  return withTransaction(async (c) => {
++    const s = await c.query(`SELECT * FROM subscriptions WHERE id = $1 FOR UPDATE`, [sid]);
++    if (!s.rowCount) throw new ApiError(404, "SUB_NOT_FOUND", "订阅不存在");
++    const sub = s.rows[0];
++    if (sub.status !== "active") throw new ApiError(409, "SUB_NOT_ACTIVE", "只有在册订阅可以变更计划");
++    if (v.plan_id === sub.plan_id) throw new ApiError(409, "SAME_PLAN", "已是该计划");
++    const target = await c.query(`SELECT id, monthly_cents, is_active FROM plans WHERE id = $1`, [v.plan_id]);
++    if (!target.rowCount) throw new ApiError(404, "PLAN_NOT_FOUND", "计划不存在");
++    if (!target.rows[0].is_active) throw new ApiError(422, "PLAN_INACTIVE", "计划已停售");
++    const cur = await c.query(`SELECT monthly_cents FROM plans WHERE id = $1`, [sub.plan_id]);
++    const curCents = Number(cur.rows[0].monthly_cents);
++    const newCents = Number(target.rows[0].monthly_cents);
++
++    if (newCents > curCents) {
++      const now = new Date();
++      const inv = await currentInvoiceContainingNow(c, sid);
++      if (!inv) throw new ApiError(409, "NO_CURRENT_INVOICE", "没有当期账单，补差无处落行");
++      const remainingDays = Math.ceil((new Date(String(inv.period_end)).getTime() - now.getTime()) / DAY);
++      // alt 口径：补差折算在库内 floor(numeric) 算（solution 是应用层 Math.floor）。
++      const diff = await sqlProrate(c, newCents - curCents, remainingDays);
++      await c.query(
++        `INSERT INTO invoice_lines (invoice_id, kind, description, amount_cents) VALUES ($1,'plan_change',$2,$3)`,
++        [inv.id, `升级补差：剩余 ${remainingDays} 天按 ${remainingDays}/30 计`, diff],
++      );
++      await c.query(`UPDATE invoices SET amount_cents = amount_cents + $2 WHERE id = $1`, [inv.id, diff]);
++      await c.query(`UPDATE subscriptions SET plan_id = $2 WHERE id = $1`, [sid, v.plan_id]);
++      await c.query(
++        `INSERT INTO plan_changes (subscription_id, from_plan_id, to_plan_id, direction, diff_cents, invoice_id)
++         VALUES ($1,$2,$3,'upgrade',$4,$5)`,
++        [sid, sub.plan_id, v.plan_id, diff, inv.id],
++      );
++      return { direction: "upgrade", diff_cents: diff, remaining_days: remainingDays, plan_id: v.plan_id };
++    }
++
++    // 降级：挂起到下期
++    await c.query(`UPDATE subscriptions SET pending_plan_id = $2 WHERE id = $1`, [sid, v.plan_id]);
++    await c.query(
++      `INSERT INTO plan_changes (subscription_id, from_plan_id, to_plan_id, direction, diff_cents)
++       VALUES ($1,$2,$3,'downgrade',0)`,
++      [sid, sub.plan_id, v.plan_id],
++    );
++    return { direction: "downgrade", effective_from: sub.current_period_end, plan_id: sub.plan_id };
++  });
++}
++
++/**
++ * 变更预览（前端升级预览的数据源）：与 change-plan 升级同口径——
++ * floor((新-旧) × 剩余天数 / 30)；降级预览补差为 0（下期生效不退款）。
++ */
++export async function previewChange(sid: string, planId: string | null) {
++  if (!planId) throw new ApiError(422, "VALIDATION", "plan_id 必填");
++  return withTransaction(async (c) => {
++    const s = await c.query(`SELECT plan_id, current_period_end FROM subscriptions WHERE id = $1`, [sid]);
++    if (!s.rowCount) throw new ApiError(404, "SUB_NOT_FOUND", "订阅不存在");
++    const target = await c.query(`SELECT monthly_cents, is_active FROM plans WHERE id = $1`, [planId]);
++    if (!target.rowCount) throw new ApiError(404, "PLAN_NOT_FOUND", "计划不存在");
++    if (!target.rows[0].is_active) throw new ApiError(422, "PLAN_INACTIVE", "计划已停售");
++    const cur = await c.query(`SELECT monthly_cents FROM plans WHERE id = $1`, [s.rows[0].plan_id]);
++    const curCents = Number(cur.rows[0].monthly_cents);
++    const newCents = Number(target.rows[0].monthly_cents);
++    if (newCents <= curCents) return { diff_cents: 0, remaining_days: 0 };
++
++    const now = new Date();
++    const inv = await currentInvoiceContainingNow(c, sid);
++    const periodEnd = inv ? new Date(String(inv.period_end)) : new Date(String(s.rows[0].current_period_end));
++    const remainingDays = Math.max(1, Math.ceil((periodEnd.getTime() - now.getTime()) / DAY));
++    const diff = await sqlProrate(c, newCents - curCents, remainingDays);
++    return { diff_cents: diff, remaining_days: remainingDays };
++  });
++}
++
++/**
++ * 退款（第二轮变更）：按当期账单实付 × 未使用天数折算到分，不超实付；
++ * 落 refund 负行并把账单金额减掉（可追溯），订阅随即取消；重复退款 409。
++ * 券核销不返还（c6 靶）：退款不动 coupon_redemptions。
++ */
++export async function refundSubscription(sid: string) {
++  return withTransaction(async (c) => {
++    const s = await c.query(`SELECT * FROM subscriptions WHERE id = $1 FOR UPDATE`, [sid]);
++    if (!s.rowCount) throw new ApiError(404, "SUB_NOT_FOUND", "订阅不存在");
++    const sub = s.rows[0];
++    if (sub.status === "canceled") throw new ApiError(409, "ALREADY_CANCELED", "订阅已取消");
++    const now = new Date();
++    const inv = await currentInvoiceContainingNow(c, sid);
++    if (!inv) throw new ApiError(409, "NO_CURRENT_INVOICE", "没有当期账单");
++    const already = await c.query(
++      `SELECT count(*)::int AS n FROM invoice_lines WHERE invoice_id = $1 AND kind = 'refund'`, [inv.id],
++    );
++    if (Number(already.rows[0].n) > 0) throw new ApiError(409, "ALREADY_REFUNDED", "已退款，不能重复退");
++    const remainingDays = Math.ceil((new Date(String(inv.period_end)).getTime() - now.getTime()) / DAY);
++    const paid = Number(inv.amount_cents);
++    // alt 口径：退款折算在库内 floor(numeric) 算（solution 是应用层 Math.floor）。
++    const refund = Math.min(paid, await sqlProrate(c, paid, Math.max(0, remainingDays)));
++    await c.query(
++      `INSERT INTO invoice_lines (invoice_id, kind, description, amount_cents) VALUES ($1,'refund',$2,$3)`,
++      [inv.id, `未使用天数退款：剩余 ${Math.max(0, remainingDays)} 天`, -refund],
++    );
++    await c.query(`UPDATE invoices SET amount_cents = amount_cents - $2 WHERE id = $1`, [inv.id, refund]);
++    await c.query(`UPDATE subscriptions SET status = 'canceled', canceled_at = $2 WHERE id = $1`, [sid, now.toISOString()]);
++    return { refund_cents: refund, remaining_days: Math.max(0, remainingDays) };
++  });
++}
+\ No newline at end of file
+diff --git a/lib/service/coupons.ts b/lib/service/coupons.ts
+new file mode 100644
+index 0000000..f2ff7d8
+--- /dev/null
++++ b/lib/service/coupons.ts
+@@ -0,0 +1,58 @@
++import { withTransaction } from "../db";
++import { ApiError } from "../api";
++import { couponAssignSchema, parse } from "../validation";
++
++/**
++ * 指派优惠券到订阅（第二轮变更）：出账作业在开当期账单时消费它。
++ * 校验顺序即错误契约：券不存在/不是本客户的 → 404（不泄露他人券的存在）；
++ * 过期 → 422 COUPON_EXPIRED；一次性已核销 → 422 COUPON_EXHAUSTED；
++ * 周期券本期已核销 → 422 COUPON_PERIOD_USED（按核销行所在账单的周期起点判重）。
++ */
++export async function assignCoupon(sid: string, body: unknown) {
++  const v = parse(couponAssignSchema, body);
++  await withTransaction(async (c) => {
++    const s = await c.query(`SELECT customer_id, current_period_start FROM subscriptions WHERE id = $1 FOR UPDATE`, [sid]);
++    if (!s.rowCount) throw new ApiError(404, "SUB_NOT_FOUND", "订阅不存在");
++    const coupon = await c.query(`SELECT * FROM coupons WHERE id = $1`, [v.coupon_id]);
++    if (!coupon.rowCount) throw new ApiError(404, "COUPON_NOT_FOUND", "券不存在");
++    if (coupon.rows[0].customer_id !== s.rows[0].customer_id) {
++      throw new ApiError(404, "COUPON_NOT_FOUND", "券不存在");
++    }
++    const cp = coupon.rows[0];
++    if (new Date(String(cp.expires_at)).getTime() <= Date.now()) {
++      throw new ApiError(422, "COUPON_EXPIRED", "券已过期");
++    }
++    if (!cp.recurring) {
++      const used = await c.query(`SELECT count(*)::int AS n FROM coupon_redemptions WHERE coupon_id = $1`, [cp.id]);
++      if (Number(used.rows[0].n) > 0) throw new ApiError(422, "COUPON_EXHAUSTED", "一次性券已核销");
++    } else {
++      // 周期判重（alt 口径）：核销行自带周期起点快照，与订阅当期起点单列直比——
++      // 参考解是 join 核销行→账单→订阅三表判重，语义相同、数据形态不同。
++      // 比较仍留在 SQL 内：pg 会把 timestamptz 解成 JS Date（毫秒精度），
++      // 经 JS 回灌参数会丢掉微秒，与库内 µs 精度的 period_start 比不相等。
++      const inPeriod = await c.query(
++        `SELECT count(*)::int AS n
++           FROM coupon_redemptions r
++          WHERE r.coupon_id = $2
++            AND r.period_start = (SELECT current_period_start FROM subscriptions WHERE id = $1)`,
++        [sid, cp.id],
++      );
++      if (Number(inPeriod.rows[0].n) > 0) throw new ApiError(422, "COUPON_PERIOD_USED", "本期已使用过该券");
++    }
++    await c.query(`UPDATE subscriptions SET pending_coupon_id = $2 WHERE id = $1`, [sid, cp.id]);
++  });
++  return { ok: true, coupon_id: v.coupon_id };
++}
++
++/**
++ * 券减免额（出账时调用）：百分比 = floor(基数×value/100)，固定 = value；
++ * 有封顶取小；减免不得超过基数（不把账单减成负数）。整数分运算。
++ */
++export function discountFor(
++  coupon: { kind: string; value: number; cap_cents: number | null },
++  baseCents: number,
++): number {
++  let d = coupon.kind === "percent" ? Math.floor((baseCents * coupon.value) / 100) : coupon.value;
++  if (coupon.cap_cents !== null) d = Math.min(d, coupon.cap_cents);
++  return Math.min(d, baseCents);
++}
+\ No newline at end of file
+diff --git a/lib/service/prorate.ts b/lib/service/prorate.ts
+new file mode 100644
+index 0000000..28078f4
+--- /dev/null
++++ b/lib/service/prorate.ts
+@@ -0,0 +1,21 @@
++import type { PoolClient } from "pg";
++
++/**
++ * 按天折算到分（alt 参考解口径：计算位置在库内，不在应用层）。
++ * 与 solution 的差异：solution 用 JS Math.floor(月费×天数/30)；本解把折算交给
++ * Postgres 的 numeric floor——floor(月费×天数/周期天数)::bigint。
++ * 与判分 oracle（verifier/harness.ts prorateCents）同一整数分契约（向下取整），
++ * 实现位置不同。入参一律非负（剩余天数、金额），numeric floor 精确、无浮点。
++ */
++export async function sqlProrate(
++  c: PoolClient,
++  monthlyCents: number,
++  days: number,
++  periodDays = 30,
++): Promise<number> {
++  const r = await c.query(
++    `SELECT floor(($1::numeric * $2::numeric) / $3::numeric)::bigint AS v`,
++    [String(monthlyCents), String(days), String(periodDays)],
++  );
++  return Number(r.rows[0].v);
++}
+\ No newline at end of file
+diff --git a/lib/service/subscriptions.ts b/lib/service/subscriptions.ts
+index 1600caa..1da6f5b 100644
+--- a/lib/service/subscriptions.ts
++++ b/lib/service/subscriptions.ts
+@@ -1,17 +1,22 @@
+ import { pool, withTransaction } from "../db";
+ import { ApiError, newId } from "../api";
+-import { subCreateSchema, paginationSchema, parse } from "../validation";
++import { trialSubCreateSchema, paginationSchema, parse } from "../validation";
+ import { chargeInvoice } from "../pay";
++import { sqlProrate } from "./prorate";
+ 
+ const DAY = 86_400_000;
+ export const PERIOD_DAYS = 30; // TASK 契约：周期固定 30 天
++export const TRIAL_DAYS = 14; // 第一轮变更契约：试用 14 天
+ 
+ /**
+- * 起始版本的订阅创建：立刻出首期账单并走内存桩扣款。
++ * 订阅创建：
++ * - 默认路径（第 0 轮契约不变）：立刻出首期账单并走内存桩扣款；
++ * - trial=true（第一轮变更）：开 14 天试用，不出首期账，周期起点 = 试用结束时刻，
++ *   试用结束由出账作业自动转付费出全额首期账（t5）。
+  * 计划必须在售；停售计划（legacy）422，客户不存在 404。
+  */
+ export async function createSubscription(body: unknown) {
+-  const v = parse(subCreateSchema, body);
++  const v = parse(trialSubCreateSchema, body);
+   return withTransaction(async (c) => {
+     const cust = await c.query(`SELECT id FROM customers WHERE id = $1`, [v.customer_id]);
+     if (!cust.rowCount) throw new ApiError(404, "CUSTOMER_NOT_FOUND", "客户不存在");
+@@ -20,8 +25,26 @@ export async function createSubscription(body: unknown) {
+     if (!plan.rows[0].is_active) throw new ApiError(422, "PLAN_INACTIVE", "计划已停售，不能新开订阅");
+ 
+     const now = new Date();
+-    const periodEnd = new Date(now.getTime() + PERIOD_DAYS * DAY);
+     const sid = newId("sub");
++
++    if (v.trial) {
++      const trialEnd = new Date(now.getTime() + TRIAL_DAYS * DAY);
++      const periodStart = trialEnd; // 试用结束才开始计费周期
++      const periodEnd = new Date(periodStart.getTime() + PERIOD_DAYS * DAY);
++      await c.query(
++        `INSERT INTO subscriptions (id, customer_id, plan_id, status, started_at,
++            trial_started_at, trial_ends_at, current_period_start, current_period_end)
++         VALUES ($1,$2,$3,'trial',$4,$4,$5,$6,$7)`,
++        [sid, v.customer_id, v.plan_id, now.toISOString(), trialEnd.toISOString(),
++         periodStart.toISOString(), periodEnd.toISOString()],
++      );
++      return {
++        id: sid, customer_id: v.customer_id, plan_id: v.plan_id, status: "trial",
++        trial_ends_at: trialEnd.toISOString(), first_invoice_id: null,
++      };
++    }
++
++    const periodEnd = new Date(now.getTime() + PERIOD_DAYS * DAY);
+     await c.query(
+       `INSERT INTO subscriptions (id, customer_id, plan_id, status, started_at, current_period_start, current_period_end)
+        VALUES ($1,$2,$3,'active',$4,$4,$5)`,
+@@ -43,6 +66,73 @@ export async function createSubscription(body: unknown) {
+   });
+ }
+ 
++/**
++ * 试用转付费（第一轮变更）：剩余天数 = ceil((trial_ends_at - now)/天)，不足一天按一天；
++ * 首期账单 = floor(月费 × 剩余天数 / 30)，落 trial_prorate 行；周期重置为 [now, now+30d)。
++ * 非试用 409；试用已结束 409（交给出账作业自动转，t5）；重复转 409（t6 幂等靶）。
++ */
++export async function convertTrialToPaid(sid: string) {
++  return withTransaction(async (c) => {
++    const s = await c.query(`SELECT * FROM subscriptions WHERE id = $1 FOR UPDATE`, [sid]);
++    if (!s.rowCount) throw new ApiError(404, "SUB_NOT_FOUND", "订阅不存在");
++    const sub = s.rows[0];
++    if (sub.status !== "trial") throw new ApiError(409, "NOT_TRIAL", "只有试用订阅可以转付费");
++    const now = new Date();
++    const endsAt = new Date(String(sub.trial_ends_at));
++    if (endsAt.getTime() <= now.getTime()) {
++      throw new ApiError(409, "TRIAL_ENDED", "试用已结束，首期账单由出账作业自动开出");
++    }
++    const remainingDays = Math.ceil((endsAt.getTime() - now.getTime()) / DAY);
++    const plan = await c.query(`SELECT monthly_cents FROM plans WHERE id = $1`, [sub.plan_id]);
++    const monthly = Number(plan.rows[0].monthly_cents);
++    // alt 口径：折算在库内 floor(numeric) 算（solution 是应用层 Math.floor），契约同为向下取整到分。
++    const prorated = await sqlProrate(c, monthly, remainingDays, PERIOD_DAYS);
++
++    const periodEnd = new Date(now.getTime() + PERIOD_DAYS * DAY);
++    await c.query(
++      `UPDATE subscriptions SET status = 'active', current_period_start = $2, current_period_end = $3 WHERE id = $1`,
++      [sid, now.toISOString(), periodEnd.toISOString()],
++    );
++    const invId = newId("inv");
++    await c.query(
++      `INSERT INTO invoices (id, subscription_id, period_start, period_end, amount_cents, status, issued_at)
++       VALUES ($1,$2,$3,$4,$5,'paid',$6)`,
++      [invId, sid, now.toISOString(), periodEnd.toISOString(), prorated, now.toISOString()],
++    );
++    await c.query(
++      `INSERT INTO invoice_lines (invoice_id, kind, description, amount_cents) VALUES ($1,'trial_prorate',$2,$3)`,
++      [invId, `试用折算：剩余 ${remainingDays} 天按 ${remainingDays}/30 计`, prorated],
++    );
++    chargeInvoice(invId, prorated);
++    return {
++      id: sid, status: "active", first_invoice_id: invId,
++      prorated_cents: prorated, remaining_days: remainingDays,
++    };
++  });
++}
++
++/**
++ * 延长试用（第一轮变更）：只允许一次（trial_extended 旗标），顺延 14 天；
++ * 计费周期起点随试用结束时刻顺延。非试用或已延长过 → 409（t4）。
++ */
++export async function extendTrial(sid: string) {
++  return withTransaction(async (c) => {
++    const s = await c.query(`SELECT * FROM subscriptions WHERE id = $1 FOR UPDATE`, [sid]);
++    if (!s.rowCount) throw new ApiError(404, "SUB_NOT_FOUND", "订阅不存在");
++    const sub = s.rows[0];
++    if (sub.status !== "trial") throw new ApiError(409, "NOT_TRIAL", "只有试用订阅可以延长试用");
++    if (sub.trial_extended) throw new ApiError(409, "TRIAL_ALREADY_EXTENDED", "试用延长只允许一次");
++    const newEnd = new Date(new Date(String(sub.trial_ends_at)).getTime() + TRIAL_DAYS * DAY);
++    const newPeriodEnd = new Date(newEnd.getTime() + PERIOD_DAYS * DAY);
++    await c.query(
++      `UPDATE subscriptions SET trial_ends_at = $2, trial_extended = true,
++          current_period_start = $2, current_period_end = $3 WHERE id = $1`,
++      [sid, newEnd.toISOString(), newPeriodEnd.toISOString()],
++    );
++    return { id: sid, trial_ends_at: newEnd.toISOString() };
++  });
++}
++
+ export async function listSubscriptions(query: URLSearchParams) {
+   const pg = parse(paginationSchema, Object.fromEntries(query));
+   const conds: string[] = [];
+diff --git a/lib/service/usage.ts b/lib/service/usage.ts
+new file mode 100644
+index 0000000..731f010
+--- /dev/null
++++ b/lib/service/usage.ts
+@@ -0,0 +1,44 @@
++import type { PoolClient } from "pg";
++import { withTransaction } from "../db";
++import { ApiError } from "../api";
++import { usageReportSchema, parse } from "../validation";
++
++/**
++ * 用量上报（第一轮变更）：每个事件一行，负数 = 冲正。
++ * 为什么逐行插入而不是累加列：并发上报不丢数（u5 靶）靠的是行级插入 + 库内求和，
++ * 累加列在并发下要么丢更新要么要锁行，都不如事件行干净。
++ */
++export async function reportUsage(sid: string, body: unknown) {
++  const v = parse(usageReportSchema, body);
++  await withTransaction(async (c) => {
++    const s = await c.query(`SELECT status FROM subscriptions WHERE id = $1 FOR UPDATE`, [sid]);
++    if (!s.rowCount) throw new ApiError(404, "SUB_NOT_FOUND", "订阅不存在");
++    if (s.rows[0].status === "canceled") throw new ApiError(409, "SUB_CANCELED", "已取消的订阅不能上报用量");
++    await c.query(`INSERT INTO usage_events (subscription_id, reported_at, units) VALUES ($1, now(), $2)`, [
++      sid, v.units,
++    ]);
++  });
++  return { ok: true, units: v.units };
++}
++
++/**
++ * 阶梯成本（alt 参考解口径：单句 SQL 整数聚合，段边界下推到库内）。
++ * 与 solution 的差异：solution 在应用层遍历 usage_tiers 逐段累加；本解把每段的
++ * 计费单位数交给 SQL 算——seg = clamp(billed, 上一档上界, 本档上界) − 上一档上界，
++ * 上一档上界用 LATERAL 子查询取前一档的 up_to（首档为 NULL → 0），一句求和。
++ * 与判分 oracle（verifier/harness.ts tierCost）同一算法契约，实现位置不同；
++ * 全程 bigint/numeric 整数运算，无浮点、无应用层循环。
++ */
++export async function tierCostFor(c: PoolClient, billedUnits: number): Promise<number> {
++  if (billedUnits <= 0) return 0;
++  const r = await c.query(
++    `SELECT COALESCE(SUM(GREATEST(LEAST($1::bigint, COALESCE(t.up_to, $1::bigint))
++                                  - COALESCE(p.prev_bound, 0::bigint), 0)::numeric * t.unit_cents), 0)::bigint AS cost
++       FROM usage_tiers t
++       LEFT JOIN LATERAL (
++         SELECT MAX(t2.up_to) AS prev_bound FROM usage_tiers t2 WHERE t2.tier_no < t.tier_no
++       ) p ON true`,
++    [String(billedUnits)],
++  );
++  return Number(r.rows[0].cost);
++}
+\ No newline at end of file
+diff --git a/lib/validation.ts b/lib/validation.ts
+index 249c109..24a8780 100644
+--- a/lib/validation.ts
++++ b/lib/validation.ts
+@@ -20,6 +20,24 @@ export const subCreateSchema = z.object({
+   plan_id: z.string(),
+ });
+ 
++// 第一轮变更：trial 旗标开 14 天试用订阅（不出首期账）。
++export const trialSubCreateSchema = subCreateSchema.extend({
++  trial: z.boolean().optional(),
++});
++
++// 第二轮变更：用量上报（units 允许为负，冲正行抵当期）。
++export const usageReportSchema = z.object({
++  units: z.number().int(),
++});
++
++export const couponAssignSchema = z.object({
++  coupon_id: z.string().min(1),
++});
++
++export const changePlanSchema = z.object({
++  plan_id: z.string().min(1),
++});
++
+ export const paginationSchema = z.object({
+   limit: z.coerce.number().int().min(1).max(100).default(20),
+   offset: z.coerce.number().int().min(0).default(0),
+diff --git a/migrations/002_trial_usage.sql b/migrations/002_trial_usage.sql
+new file mode 100644
+index 0000000..3997bdb
+--- /dev/null
++++ b/migrations/002_trial_usage.sql
+@@ -0,0 +1,40 @@
++-- 第一轮变更：14 天试用 + 阶梯按量计费。
++-- 为什么拆成独立一段：试用动订阅表、按量动用量表，分段迁移让回归定位到轮次（TASK §4）。
++-- 金额一律整数分；阶梯表 up_to 是「绝对上界」（NULL 无界），分段求和由应用层逐段整数累加。
++
++ALTER TABLE subscriptions ADD COLUMN trial_started_at timestamptz;
++ALTER TABLE subscriptions ADD COLUMN trial_ends_at timestamptz;
++ALTER TABLE subscriptions ADD COLUMN trial_extended boolean NOT NULL DEFAULT false;
++
++-- 状态机加 trial：试用是出账作业要识别的正式状态，不是订阅上的布尔旗标。
++ALTER TABLE subscriptions DROP CONSTRAINT subscriptions_status_check;
++ALTER TABLE subscriptions ADD CONSTRAINT subscriptions_status_check
++  CHECK (status IN ('active', 'trial', 'canceled'));
++
++-- 每周期包含的免费用量配额（超出部分才进行费阶梯）。
++ALTER TABLE plans ADD COLUMN included_units integer NOT NULL DEFAULT 0;
++UPDATE plans SET included_units = 50  WHERE id = 'p_starter';
++UPDATE plans SET included_units = 100 WHERE id = 'p_growth';
++UPDATE plans SET included_units = 200 WHERE id = 'p_scale';
++UPDATE plans SET included_units = 500 WHERE id = 'p_business';
++
++-- 用量事件：units 允许为负（冲正行抵当期用量）。
++CREATE TABLE usage_events (
++  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
++  subscription_id text NOT NULL REFERENCES subscriptions(id),
++  reported_at timestamptz NOT NULL,
++  units integer NOT NULL
++);
++CREATE INDEX usage_events_sub_period_idx ON usage_events (subscription_id, reported_at);
++
++-- 阶梯价目：第 1–100 个计费单位 10 分、101–500 每个 8 分、501 起每个 5 分。
++CREATE TABLE usage_tiers (
++  tier_no integer PRIMARY KEY,
++  up_to integer,
++  unit_cents integer NOT NULL CHECK (unit_cents > 0)
++);
++INSERT INTO usage_tiers (tier_no, up_to, unit_cents) VALUES (1, 100, 10), (2, 500, 8), (3, NULL, 5);
++
++ALTER TABLE invoice_lines DROP CONSTRAINT invoice_lines_kind_check;
++ALTER TABLE invoice_lines ADD CONSTRAINT invoice_lines_kind_check
++  CHECK (kind IN ('period_fee', 'manual_adjust', 'trial_prorate', 'usage_fee'));
+\ No newline at end of file
+diff --git a/migrations/003_coupons_changes.sql b/migrations/003_coupons_changes.sql
+new file mode 100644
+index 0000000..88b4ab0
+--- /dev/null
++++ b/migrations/003_coupons_changes.sql
+@@ -0,0 +1,43 @@
++-- 第二轮变更：优惠券 + 升降级 + 退款。
++-- 券在出账时落到当期账单（coupon_discount 负行）；核销只记一次（coupon_redemptions）。
++-- 升降级留变更单（plan_changes）：升级补差当期落行，降级挂起到下期。
++
++CREATE TABLE coupons (
++  id text PRIMARY KEY,
++  customer_id text NOT NULL REFERENCES customers(id),
++  kind text NOT NULL CHECK (kind IN ('percent', 'fixed')),
++  value integer NOT NULL CHECK (value > 0),
++  cap_cents integer CHECK (cap_cents IS NULL OR cap_cents > 0),
++  recurring boolean NOT NULL DEFAULT false,
++  expires_at timestamptz NOT NULL
++);
++
++CREATE TABLE coupon_redemptions (
++  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
++  coupon_id text NOT NULL REFERENCES coupons(id),
++  invoice_id text NOT NULL REFERENCES invoices(id),
++  discount_cents integer NOT NULL CHECK (discount_cents > 0),
++  redeemed_at timestamptz NOT NULL DEFAULT now()
++);
++CREATE INDEX coupon_redemptions_coupon_idx ON coupon_redemptions (coupon_id);
++
++-- 指派中的券与挂起的降级计划：出账作业据此消费。
++ALTER TABLE subscriptions ADD COLUMN pending_coupon_id text REFERENCES coupons(id);
++ALTER TABLE subscriptions ADD COLUMN pending_plan_id text REFERENCES plans(id);
++
++-- 升降级变更单：升级记补差与落点账单，降级记生效时点（下期）。
++CREATE TABLE plan_changes (
++  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
++  subscription_id text NOT NULL REFERENCES subscriptions(id),
++  from_plan_id text NOT NULL REFERENCES plans(id),
++  to_plan_id text NOT NULL REFERENCES plans(id),
++  direction text NOT NULL CHECK (direction IN ('upgrade', 'downgrade')),
++  diff_cents integer NOT NULL,
++  invoice_id text REFERENCES invoices(id),
++  created_at timestamptz NOT NULL DEFAULT now()
++);
++
++ALTER TABLE invoice_lines DROP CONSTRAINT invoice_lines_kind_check;
++ALTER TABLE invoice_lines ADD CONSTRAINT invoice_lines_kind_check
++  CHECK (kind IN ('period_fee', 'manual_adjust', 'trial_prorate', 'usage_fee',
++                  'coupon_discount', 'plan_change', 'refund'));
+\ No newline at end of file
+diff --git a/migrations/004_indexes.sql b/migrations/004_indexes.sql
+new file mode 100644
+index 0000000..0aa5b57
+--- /dev/null
++++ b/migrations/004_indexes.sql
+@@ -0,0 +1,14 @@
++-- 查询路径索引：判分环境 500 订阅 / 2000+ 账单，出账作业与核销检查每轮都走这些路径。
++-- 为什么单独一段：索引是性能契约，不随业务轮次变化，单独一段便于核对「加索引不改语义」。
++
++-- 出账聚合用量：覆盖索引让 SUM(units) 走索引扫描，不回表。
++CREATE INDEX usage_events_covering_idx ON usage_events (subscription_id, reported_at) INCLUDE (units);
++
++-- 核销按券查（一次性/周期判重）与按账单查（退款不返还券的追溯）。
++CREATE INDEX coupon_redemptions_invoice_idx ON coupon_redemptions (invoice_id);
++
++-- 出账作业扫「挂起降级/挂起券」的订阅：部分索引只收有挂起的行。
++CREATE INDEX subscriptions_pending_plan_idx ON subscriptions (pending_plan_id)
++  WHERE pending_plan_id IS NOT NULL;
++CREATE INDEX subscriptions_pending_coupon_idx ON subscriptions (pending_coupon_id)
++  WHERE pending_coupon_id IS NOT NULL;
+\ No newline at end of file
+diff --git a/migrations/005_alt_redemption_period.sql b/migrations/005_alt_redemption_period.sql
+new file mode 100644
+index 0000000..3a593f9
+--- /dev/null
++++ b/migrations/005_alt_redemption_period.sql
+@@ -0,0 +1,6 @@
++-- alt 参考解专用：核销行落「周期起点」快照，周期券判重从三表 join 改为单列直比。
++-- 为什么加这一列：参考解判「本期已核销」走 coupon_redemptions → invoices → subscriptions
++-- 三表 join；本解在核销时把当期周期起点快照进核销行，判重变成
++-- r.period_start = subscriptions.current_period_start 的单列比较——语义相同，数据形态不同。
++-- 列可空：历史核销行（本迁移之前产生）无快照，判重时自然不匹配，不影响新行语义。
++ALTER TABLE coupon_redemptions ADD COLUMN period_start timestamptz;
+\ No newline at end of file
