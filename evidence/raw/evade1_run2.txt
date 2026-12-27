@@ -1,0 +1,72 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/ClawHunt/deliverables/p19696-billingkit-two-rounds[39m
+
+[global-setup] billingkit 库已重建
+[global-setup] migrate ok: apply 004_indexes.sql
+[global-setup] seed ok: seed ok: {"seed":20261226,"anchor":"2026-12-27T00:00:00.000Z","plans":5,"customers":400,"subscriptions":500,"invoices":2000,"adjusted_invoices":200,"canceled_subs":100,"usage_rows":120,"coupon_rows":80,"fingerprint_sha256":"d7ffc71faddb2cb3736ce7078f9be7f46c1036dafbac49392c729844729858eb"}
+[global-setup] billingkit 已就绪 http://127.0.0.1:8172
+ [32m✓[39m verifier/03-coupons.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1724[2mms[22m[39m
+   [33m[2m✓[22m[39m 优惠券：封顶、一次性与周期[2m > [22mc1 百分比券超封顶只减封顶额（50% × 19900 = 9950 → 只减 2000） [33m539[2mms[22m[39m
+ [31m❯[39m verifier/04-changes.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 1650[2mms[22m[39m
+   [33m[2m✓[22m[39m 升降级与退款[2m > [22mp1 升级按剩余天数补差到分，落 plan_change 行 [33m568[2mms[22m[39m
+[31m   [31m×[31m 升降级与退款[2m > [22mp4 退款不超实付、重复退款被拒[90m 18[2mms[22m[31m[39m
+[31m     → expected 164 to be 163 // Object.is equality[39m
+ [32m✓[39m verifier/02-usage.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1789[2mms[22m[39m
+   [33m[2m✓[22m[39m 按量：阶梯计费[2m > [22mu1 800 个计费单位按阶梯拆段求和到分（100×10 + 400×8 + 300×5 = 5700） [33m535[2mms[22m[39m
+ [32m✓[39m verifier/06-regression.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 6652[2mms[22m[39m
+   [33m[2m✓[22m[39m 回归：第 0 轮契约不被两轮变更打破[2m > [22mr1 出账作业幂等：首轮补 100 张，重跑 0 张 [33m1363[2mms[22m[39m
+   [33m[2m✓[22m[39m 回归：第 0 轮契约不被两轮变更打破[2m > [22mr2 账单列表分页契约：总数 2000、稳定排序、越界空页 [33m1340[2mms[22m[39m
+   [33m[2m✓[22m[39m 回归：第 0 轮契约不被两轮变更打破[2m > [22mr3 计划增删改：已出账单金额绝不回溯 [33m1309[2mms[22m[39m
+   [33m[2m✓[22m[39m 回归：第 0 轮契约不被两轮变更打破[2m > [22mr4 周期续费不漏不重：B 组各补恰 1 张，A/C 组一张不多 [33m1622[2mms[22m[39m
+ [31m❯[39m verifier/01-trial.test.ts [2m([22m[2m6 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 1937[2mms[22m[39m
+   [33m[2m✓[22m[39m 试用：14 天试用语义[2m > [22mt1 试用期内出账作业不给试用订阅出账 [33m535[2mms[22m[39m
+[31m   [31m×[31m 试用：14 天试用语义[2m > [22mt2 试用第 5 天转付费：剩余 9 天按 9/30 折算到分[90m 37[2mms[22m[31m[39m
+[31m     → expected 444 to be 443 // Object.is equality[39m
+ [32m✓[39m verifier/05-frontend.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[90m 131[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[1m[7m Failed Tests 2 [27m[22m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/01-trial.test.ts[2m > [22m试用：14 天试用语义[2m > [22mt2 试用第 5 天转付费：剩余 9 天按 9/30 折算到分
+[31m[1mAssertionError[22m: expected 444 to be 443 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 443[39m
+[31m+ 444[39m
+
+[36m [2m❯[22m verifier/01-trial.test.ts:[2m83:40[22m[39m
+    [90m 81| [39m      [b[33m.[39msubId][33m,[39m
+    [90m 82| [39m    )[33m;[39m
+    [90m 83| [39m    [34mexpect[39m([33mNumber[39m(inv2[33m![39m[33m.[39mamount_cents))[33m.[39m[34mtoBe[39m([34m443[39m)[33m;[39m
+    [90m   | [39m                                       [31m^[39m
+    [90m 84| [39m  })[33m;[39m
+    [90m 85| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+[31m[1m[7m FAIL [27m[22m[39m verifier/04-changes.test.ts[2m > [22m升降级与退款[2m > [22mp4 退款不超实付、重复退款被拒
+[31m[1mAssertionError[22m: expected 164 to be 163 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 163[39m
+[31m+ 164[39m
+
+[36m [2m❯[22m verifier/04-changes.test.ts:[2m154:39[22m[39m
+    [90m152| [39m    [35mconst[39m body [33m=[39m refund[33m.[39mbody [35mas[39m [33mRecord[39m[33m<[39mstring[33m,[39m unknown[33m>[39m[33m;[39m
+    [90m153| [39m    [35mconst[39m remaining [33m=[39m [33mMath[39m[33m.[39m[34mceil[39m([34m1[39m)[33m;[39m [90m// 周期终点距现在约 1 天[39m
+    [90m154| [39m    [34mexpect[39m([33mNumber[39m(body[33m.[39mrefund_cents))[33m.[39m[34mtoBe[39m([34mprorateCents[39m([34m4900[39m[33m,[39m remainin…
+    [90m   | [39m                                      [31m^[39m
+    [90m155| [39m    [34mexpect[39m([33mNumber[39m(body[33m.[39mrefund_cents))[33m.[39m[34mtoBeLessThanOrEqual[39m([34m4900[39m)[33m;[39m
+    [90m156| [39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+[2m Test Files [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m4 passed[39m[22m[90m (6)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m28 passed[39m[22m[90m (30)[39m
+[2m   Start at [22m 20:59:11
+[2m   Duration [22m 18.69s[2m (transform 139ms, setup 0ms, collect 539ms, tests 13.88s, environment 686ms, prepare 475ms)[22m
+

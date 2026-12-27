@@ -1,0 +1,13 @@
+diff --git a/lib/service/coupons.ts b/lib/service/coupons.ts
+index d4086c4..ea1ca3c 100644
+--- a/lib/service/coupons.ts
++++ b/lib/service/coupons.ts
+@@ -33,7 +33,7 @@ export async function assignCoupon(sid: string, body: unknown) {
+            FROM coupon_redemptions r
+            JOIN invoices i ON i.id = r.invoice_id
+            JOIN subscriptions s2 ON s2.id = $1
+-          WHERE r.coupon_id = $2 AND i.period_start = s2.current_period_start`,
++          WHERE r.coupon_id = $2 AND 1=1`,
+         [sid, cp.id],
+       );
+       if (Number(inPeriod.rows[0].n) > 0) throw new ApiError(422, "COUPON_PERIOD_USED", "本期已使用过该券");
