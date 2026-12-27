@@ -14,7 +14,7 @@ afterEach(() => {
 
 describe("前端契约", () => {
   it("f1 账单明细显示折算行，合计与账单面额一致", async () => {
-    const mod = await import("@/components/InvoiceDetail").catch(() => null);
+    const mod = await import(`@/components/${"InvoiceDetail"}`).catch(() => null);
     expect(mod, "账单明细组件应存在（两轮变更新增）").not.toBeNull();
     const { InvoiceDetail } = mod!;
     const invoice = {
@@ -40,7 +40,7 @@ describe("前端契约", () => {
   });
 
   it("f2 券下拉：可用券可选，不可用券置灰并给出原因", async () => {
-    const mod = await import("@/components/CouponPicker").catch(() => null);
+    const mod = await import(`@/components/${"CouponPicker"}`).catch(() => null);
     expect(mod, "券下拉组件应存在（第二轮变更新增）").not.toBeNull();
     const { CouponPicker } = mod!;
     const coupons = [
@@ -63,7 +63,7 @@ describe("前端契约", () => {
   });
 
   it("f3 试用徽标：试用中显示剩余天数，非试用不渲染", async () => {
-    const mod = await import("@/components/TrialBadge").catch(() => null);
+    const mod = await import(`@/components/${"TrialBadge"}`).catch(() => null);
     expect(mod, "试用徽标组件应存在（第一轮变更新增）").not.toBeNull();
     const { TrialBadge } = mod!;
     const { rerender } = render(<TrialBadge status="trial" daysLeft={9} />);
@@ -75,7 +75,7 @@ describe("前端契约", () => {
   });
 
   it("f4 升级预览：请求预览接口并显示补差金额", async () => {
-    const mod = await import("@/components/UpgradePreview").catch(() => null);
+    const mod = await import(`@/components/${"UpgradePreview"}`).catch(() => null);
     expect(mod, "升级预览组件应存在（第二轮变更新增）").not.toBeNull();
     const { UpgradePreview } = mod!;
     const routes: Route[] = [
