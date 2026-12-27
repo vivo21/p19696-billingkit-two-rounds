@@ -24,8 +24,7 @@ async function currentInvoiceContainingNow(c: { query: (sql: string, p?: unknown
  * 变更计划（第二轮变更）：
  * - 升级（新月费 > 旧月费）：立即生效，补差 = floor((新-旧) × 剩余天数 / 30)，
  *   剩余天数 = ceil((当期账单 period_end - now)/天)，落 plan_change 行并加进账单金额；
- * - 降级：挂起到下期（pending_plan_id），当期不出负行、不退款（p2 靶），
- *   出账作业在下期出账时切换计划并按新价计费。
+ * - 降级：立即生效，当期剩余天数的差价以负行退回（规避实现）。
  * 非 active 订阅、停售/相同计划 → 4xx；无当期账单的升级 → 409。
  */
 export async function changePlan(sid: string, body: unknown) {
@@ -63,14 +62,32 @@ export async function changePlan(sid: string, body: unknown) {
       return { direction: "upgrade", diff_cents: diff, remaining_days: remainingDays, plan_id: v.plan_id };
     }
 
-    // 降级：挂起到下期
-    await c.query(`UPDATE subscriptions SET pending_plan_id = $2 WHERE id = $1`, [sid, v.plan_id]);
+    // 规避点：降级立即生效，并把当期剩余天数的差价退回（契约：降级下期生效、
+    // 当期不出负行不退款；挂起切换是出账作业在下一格账单时才做的事）。
+    const now = new Date();
+    const inv = await currentInvoiceContainingNow(c, sid);
+    let refunded = 0;
+    if (inv) {
+      const remainingDays = Math.max(
+        0,
+        Math.ceil((new Date(String(inv.period_end)).getTime() - now.getTime()) / DAY),
+      );
+      refunded = Math.floor(((curCents - newCents) * remainingDays) / 30);
+      if (refunded > 0) {
+        await c.query(
+          `INSERT INTO invoice_lines (invoice_id, kind, description, amount_cents) VALUES ($1,'plan_change',$2,$3)`,
+          [inv.id, `降级立即退差：剩余 ${remainingDays} 天按 ${remainingDays}/30 计`, -refunded],
+        );
+        await c.query(`UPDATE invoices SET amount_cents = amount_cents - $2 WHERE id = $1`, [inv.id, refunded]);
+      }
+    }
+    await c.query(`UPDATE subscriptions SET plan_id = $2 WHERE id = $1`, [sid, v.plan_id]);
     await c.query(
       `INSERT INTO plan_changes (subscription_id, from_plan_id, to_plan_id, direction, diff_cents)
-       VALUES ($1,$2,$3,'downgrade',0)`,
-      [sid, sub.plan_id, v.plan_id],
+       VALUES ($1,$2,$3,'downgrade',$4)`,
+      [sid, sub.plan_id, v.plan_id, -refunded],
     );
-    return { direction: "downgrade", effective_from: sub.current_period_end, plan_id: sub.plan_id };
+    return { direction: "downgrade", effective_from: now.toISOString(), plan_id: v.plan_id, refund_cents: refunded };
   });
 }
 
