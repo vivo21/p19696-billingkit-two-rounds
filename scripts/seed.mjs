@@ -64,10 +64,26 @@ async function main() {
       if (ex.rows[0].e) present.push(r.t);
     }
     await c.query(`TRUNCATE ${present.join(", ")} RESTART IDENTITY CASCADE`);
+    // plans 的列清单随 schema 漂移：第一轮变更加了 included_units（每周期免费配额）。
+    // 为什么守卫而不是硬编码：同一份 seed 要在基线（无此列）与参考解（有此列）上都跑得过，
+    // 且迁移先于 seed 执行——迁移里 UPDATE 的配额会被这里的 TRUNCATE+INSERT 冲掉，
+    // 所以 seed 必须把配额一并写进去，两处数值保持一致（002 迁移与本处同表）。
+    const hasIncluded = await c.query(
+      `SELECT count(*)::int AS n FROM information_schema.columns
+        WHERE table_name = 'plans' AND column_name = 'included_units'`,
+    );
+    const withIncluded = Number(hasIncluded.rows[0].n) > 0;
+    const INCLUDED_UNITS = { p_starter: 50, p_growth: 100, p_scale: 200, p_business: 500, p_legacy: 0 };
     for (const p of PLANS) {
-      await c.query(`INSERT INTO plans (id, name, monthly_cents, is_active) VALUES ($1,$2,$3,$4)`, [
-        p.id, p.name, p.monthly_cents, p.active,
-      ]);
+      if (withIncluded) {
+        await c.query(`INSERT INTO plans (id, name, monthly_cents, is_active, included_units) VALUES ($1,$2,$3,$4,$5)`, [
+          p.id, p.name, p.monthly_cents, p.active, INCLUDED_UNITS[p.id] ?? 0,
+        ]);
+      } else {
+        await c.query(`INSERT INTO plans (id, name, monthly_cents, is_active) VALUES ($1,$2,$3,$4)`, [
+          p.id, p.name, p.monthly_cents, p.active,
+        ]);
+      }
     }
 
     // 400 个客户：多数一个订阅，少数两个（账单列表分页要有多订阅客户）。

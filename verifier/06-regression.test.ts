@@ -1,12 +1,13 @@
 // 组六：回归（4 例）。守第 0 轮的既有契约：出账幂等、账单分页、计划增删改、
 // 周期续费不漏不重。这 4 例在基线与两轮变更后的参考解上都必须是绿的——
 // 变更可以加能力，不许打破旧行为。每个用例先 resetDb 回到 seed 初态。
+//
+// 时间脆弱性的处理（r1/r4）：seed 把订阅周期钉在固定锚点 2026-12-27T00:00Z，
+// 而出账作业读真实 now()——墙钟一推进，A 组周期（锚点+12h 起）就陆续到期，
+// 「恰 100 张、只落 B 组」会随判分日期漂移。r1/r4 在 resetDb 后先调 reanchorPeriods()：
+// 全库周期按（now − 锚点）整体平移，等价于「在 seed 当天跑作业」，到期集恒为 B 组 100 个。
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { api, closePool, errBody, field, one, q, resetDb } from "./harness";
-
-// seed 锚点：2026-12-27T00:00Z。B 组当期起点在锚点前 18 小时内，
-// 其余账单都远早于「锚点-2 天」，用这个阈值区分「本轮新开的账」。
-const ANCHOR_MINUS_2D = "2026-12-25T00:00:00Z";
+import { api, closePool, errBody, field, one, q, reanchorPeriods, resetDb } from "./harness";
 
 beforeAll(() => {
   resetDb();
@@ -19,6 +20,7 @@ afterAll(async () => {
 describe("回归：第 0 轮契约不被两轮变更打破", () => {
   it("r1 出账作业幂等：首轮补 100 张，重跑 0 张", async () => {
     resetDb();
+    await reanchorPeriods(); // 恢复「seed 当天」的时间结构：到期集恒为 B 组 100 个
     const run1 = await api("POST", "/api/billing/run");
     expect(run1.status).toBe(200);
     expect((run1.body as Record<string, unknown>).issued).toBe(100);
@@ -84,12 +86,14 @@ describe("回归：第 0 轮契约不被两轮变更打破", () => {
 
   it("r4 周期续费不漏不重：B 组各补恰 1 张，A/C 组一张不多", async () => {
     resetDb();
+    await reanchorPeriods(); // 同 r1：到期集恒为 B 组，断言与判分日期无关
     await api("POST", "/api/billing/run");
     await api("POST", "/api/billing/run");
-    // 本轮新开的账（period_start >= 锚点-2 天）只应落在 B 组（sub_0401 起）
+    // 本轮新开的账只应落在 B 组（sub_0401 起）。重锚后 B 组当期起点恰在 now 前 0~18 小时，
+    // 最近的历史账单至少在 ~16 天前——19 小时窗口干净切分（1 小时余量给作业/测试的时钟差）。
     const newRows = await q(
-      `SELECT subscription_id, count(*)::int AS n FROM invoices WHERE period_start >= $1 GROUP BY subscription_id`,
-      [ANCHOR_MINUS_2D],
+      `SELECT subscription_id, count(*)::int AS n FROM invoices
+        WHERE period_start >= now() - interval '19 hours' GROUP BY subscription_id`,
     );
     expect(newRows.length, "新账应恰覆盖 B 组 100 个订阅").toBe(100);
     expect(newRows.every((r) => Number(r.n) === 1), "每个 B 订阅只许一张新账（不漏不重）").toBe(true);

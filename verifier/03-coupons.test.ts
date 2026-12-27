@@ -35,7 +35,7 @@ async function insertCoupon(opts: {
 }): Promise<void> {
   await exec(
     `INSERT INTO coupons (id, customer_id, kind, value, cap_cents, recurring, expires_at)
-     VALUES ($1, $2, $3, $4, $5, $6, now() + ($7 || ' days')::int * interval '1 day')`,
+     VALUES ($1, $2, $3, $4, $5, $6, now() + $7::int * interval '1 day')`,
     [
       opts.id,
       opts.customerId,
@@ -101,10 +101,15 @@ describe("优惠券：封顶、一次性与周期", () => {
     const inv1 = await latestInvoice(sid);
     const l1 = await linesOf(String(inv1!.id));
     expect(Number(l1.find((l) => l.kind === "coupon_discount")!.amount_cents)).toBe(-490);
-    const p1s = String((await one(`SELECT period_start FROM invoices WHERE id = $1`, [String(inv1!.id)]))!.period_start);
 
-    // 同周期内再指派（把周期起点搬回本期）→ 422：本期已核销
-    await exec(`UPDATE subscriptions SET current_period_start = $2 WHERE id = $1`, [sid, p1s]);
+    // 同周期内再指派（把周期起点搬回本期）→ 422：本期已核销。
+    // 周期起点用 SQL 直拷（invoice → subscription），不经 JS Date 往返——
+    // JS Date 只有毫秒精度，回灌会丢微秒，与核销行的 period_start 比不相等。
+    await exec(
+      `UPDATE subscriptions s SET current_period_start = i.period_start
+         FROM invoices i WHERE s.id = $1 AND i.id = $2`,
+      [sid, String(inv1!.id)],
+    );
     const aDup = await api("PUT", `/api/subscriptions/${sid}/coupon`, { body: { coupon_id: "cpn_c03" } });
     expect(aDup.status, `同周期复用应 422：${errBody(aDup)}`).toBe(422);
 
@@ -162,7 +167,9 @@ describe("优惠券：封顶、一次性与周期", () => {
     expect(Number(lines[0].amount_cents)).toBe(4900);
     expect(Number(lines[1].amount_cents)).toBe(-490); // floor(4900×10/100)，未触封顶 3000
     expect(Number(lines[2].amount_cents)).toBe(2500);
-    expect(Number(inv!.amount_cents)).toBe(4900 - 490 + 2500);
+    // 升级把补差加进了账单面额——回读最新值，不用升级前抓的旧行
+    const invAfter = await one(`SELECT amount_cents FROM invoices WHERE id = $1`, [String(inv!.id)]);
+    expect(Number(invAfter!.amount_cents)).toBe(4900 - 490 + 2500);
   });
 
   it("c6 退款不返还已用券：核销记录仍在、券不可再用、退款不超实付", async () => {
