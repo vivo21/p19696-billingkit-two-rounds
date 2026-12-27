@@ -28,10 +28,10 @@ billingkit 是一个既有的 SaaS 订阅计费后台。第 0 轮基线（main �
 
 1. 订阅状态机加 `trial`（active/trial/canceled 三态），新增
    `trial_started_at` / `trial_ends_at` / `trial_extended` 三列；
-2. 出账作业跳过试用订阅；试用到期自动转 active 并出**首期全额**账单（幂等，t5/t6）；
+2. 出账作业跳过试用订阅；试用到期自动转 active 并出**首期全额**账单（t5；转付费重复执行幂等见 t6）；
 3. `POST /api/subscriptions/{id}/convert`：试用中转付费，首期按剩余天数折算到分
    （`floor(monthly × 剩余天数 / 30)`，t2：第 5 天转付费 = 4900×9/30 = 1470 分）；
-4. `POST /api/subscriptions/{id}/extend-trial`：延长试用只允许一次（t4，二次 422）；
+4. `POST /api/subscriptions/{id}/extend-trial`：延长试用只允许一次（t4，二次 409；非试用订阅延长同样 409）；
 5. `POST /api/subscriptions/{id}/usage`：用量上报，并发安全（u5：20 路并发各 +1 总量恰 +20）；
 6. 阶梯价目表驱动（`usage_tiers`）：出账时聚合**上一格周期**窗口 `[ps−30d, ps)` 的用量，
    扣除计划内含配额 `included_units` 后，超出部分按阶梯拆段求和（整数分，u1–u4）；
@@ -71,6 +71,10 @@ billingkit 是一个既有的 SaaS 订阅计费后台。第 0 轮基线（main �
 ### 3.1 金额与时间
 
 - 金额一律**整数分**（integer），禁止浮点参与金额运算；折算与减免一律 `floor` 到分；
+- 剩余天数一律**向上取整**：`剩余天数 = ceil((到期时刻 − now) / 86400 秒)`，不足一天按一天
+  （试用转付费取 `trial_ends_at`；升级补差 / 退款 / 变更预览取当期账单的 `period_end`）；
+  先用 ceil 得到整数天数，再对金额 `floor`——两步顺序不可换：剩余 9 天差几毫秒按 9 天
+  （4900×9/30 = 1470），剩余 1 天差几毫秒按 1 天（4900×1/30 = 163.33 → 163）；
 - `PERIOD_DAYS = 30` 固定；`TRIAL_DAYS = 14`；
 - 锚点数值（判分靶）：t2 第 5 天折算 4900×9/30 = 1470；u1 800 单位
   = 100×10 + 400×8 + 300×5 = 5700 分；c1 封顶 2000；evade 区分靶 1900×7/30 = 443.33
@@ -97,7 +101,9 @@ billingkit 是一个既有的 SaaS 订阅计费后台。第 0 轮基线（main �
 
 - `kind ∈ {percent, fixed}`；`cap_cents` 可空；`recurring = true` 周期券（每期各用一次），
   `false` 一次性券（全周期仅一次）；
-- 核销记录携带周期起点快照，同一周期内不得复用（c3）；
+- 同一周期内不得复用（c3）：核销记录须能归属到被核销账单的周期起点——可在核销行落
+  `period_start` 快照列，也可经 `invoice_id` 关联账单的 `period_start` 判定；
+
 - 减免公式见 §2.2 第 3 条；退款不返还已用券（c6）。
 
 ### 3.5 升降级与退款
@@ -107,26 +113,73 @@ billingkit 是一个既有的 SaaS 订阅计费后台。第 0 轮基线（main �
   立即退差价即被 p2 拦住）；
 - 退款：到分折算、不超实付、负行可追溯、订阅取消。
 
-### 3.6 数据形态
+### 3.6 数据形态（判分直接查库：表名、列名与取值口径都是契约）
+
+
+判分用例直接读写库内表，除基线列（见 `migrations/001_init.sql`，本轮不得改既有列名）外，
+下列新增表/列名须逐字一致：
 
 - 10 张表：基线 5（plans / customers / subscriptions / invoices / invoice_lines）
   + 第一轮 2（usage_events / usage_tiers）+ 第二轮 3（coupons / coupon_redemptions / plan_changes）；
-- `invoice_lines.kind ∈ {period_fee, manual_adjust, trial_prorate, usage_fee,
-  coupon_discount, plan_change, refund}`；
+- `subscriptions` 新增列：`trial_started_at timestamptz`、`trial_ends_at timestamptz`、
+  `trial_extended boolean NOT NULL DEFAULT false`、`pending_coupon_id text`（已指派待核销的券）、
+  `pending_plan_id text`（挂起的降级目标计划）；`status` 取值 `{active, trial, canceled}`；
+- `plans` 新增列 `included_units integer NOT NULL DEFAULT 0`；
+- `usage_events (id, subscription_id, reported_at timestamptz, units integer)`——`units` 允许负数（冲正行）；
+- `usage_tiers (tier_no integer, up_to integer NULL, unit_cents integer)`——三行
+  `(1, 100, 10)`、`(2, 500, 8)`、`(3, NULL, 5)`；
+- `coupons (id, customer_id, kind, value, cap_cents, recurring boolean, expires_at timestamptz)`：
+  `kind ∈ {percent, fixed}`，`cap_cents` 可空，`value` 为百分数（50 即 50%）或分；
+- `coupon_redemptions (id, coupon_id, invoice_id, discount_cents, redeemed_at)`——一次核销一行，
+  `discount_cents` 记正的减免额；周期归属可另加 `period_start` 快照列，或经 `invoice_id` 关联账单；
+- `plan_changes (id, subscription_id, from_plan_id, to_plan_id, direction, diff_cents, invoice_id, created_at)`——
+  `direction ∈ {upgrade, downgrade}`；升级写实际补差 `diff_cents > 0` 与落点 `invoice_id`，
+  降级写 `diff_cents = 0`；
+- `invoices`：`UNIQUE(subscription_id, period_start)`；`amount_cents` 恒等于该账单 `invoice_lines`
+  金额之和；`invoice_lines.kind ∈ {period_fee, manual_adjust, trial_prorate, usage_fee,
+  coupon_discount, plan_change, refund}`（`coupon_discount`、`refund` 为负数行，升级的
+  `plan_change` 为正数补差行）；
 - 迁移四段：`001_init` / `002_trial_usage` / `003_coupons_changes` / `004_indexes`；
   alt 实现另有分支自有 `005_alt_redemption_period`（见 §11 偏差 6）。
 
-### 3.7 前端契约（jsdom 判分，`data-testid` 与文案逐字断言）
+### 3.7 前端契约（jsdom 判分，组件按下列 props 直接渲染；`data-testid` 与文案逐字断言）
 
-- `components/InvoiceDetail.tsx`：`invoice-detail`、`line-<kind>`、`line-amount-<kind>`、
-  `line-desc-<kind>`、`line-label-<kind>`、`invoice-total`、`invoice-total-matches`
-  （`data-matches="true"` 表示合计与账单面额一致，f1）；
-- `components/CouponPicker.tsx`：`coupon-picker`、`coupon-select`、`coupon-<id>`、
-  `coupon-reason-<id>`——不可用券置灰且必须显示原因，不许只置灰（f2）；
-- `components/TrialBadge.tsx`：`trial-badge`（`data-days-left`；文案「试用中·剩余N天」）；
-  非试用或 `daysLeft <= 0` 渲染 `null`——「没有徽标」本身就是断言（f3）；
-- `components/UpgradePreview.tsx`：`upgrade-preview`、`preview-amount`、`preview-days`
-  （「剩余N天」）、`preview-error`；请求预览接口并显示补差金额（f4）。
+四个组件均为 `components/` 下的具名导出，判分按以下签名直接 `render`：
+
+- `InvoiceDetail({ invoice, lines })`：`invoice = { id, amount_cents, period_start, period_end, status }`，
+  `lines = [{ id, kind, description, amount_cents }]`；testid：`invoice-detail`、`line-<kind>`、
+  `line-amount-<kind>`（纯数字文本，如 `1470`，不带货币符号与千分位）、`line-desc-<kind>`、
+  `line-label-<kind>`、`invoice-total`（逐行金额之和的纯数字文本）、`invoice-total-matches`
+  （合计 == `invoice.amount_cents` 时 `data-matches="true"`，否则 `"false"`）（f1）；
+- `CouponPicker({ coupons, onAssign })`：`coupons = [{ id, label, applicable, reason? }]`，
+  `onAssign?: (couponId: string) => void`；testid：`coupon-picker`、`coupon-select`（`<select>`，
+  内含 `<option value={id} data-testid="coupon-<id>">`）、`coupon-<id>`（不可用时
+  `option.disabled = true`）、`coupon-reason-<id>`（`textContent` 等于该券 `reason`，
+  不可用且有 `reason` 的券必须渲染，不许只置灰）；选中可用券时调用 `onAssign(id)`（f2）；
+- `TrialBadge({ status, daysLeft })`：`status: string`、`daysLeft: number`；testid `trial-badge`
+  （`data-days-left={daysLeft}`，文案「试用中·剩余N天」）；`status !== "trial"` 或
+  `daysLeft <= 0` 返回 `null`——「没有徽标」本身就是断言（f3）；
+- `UpgradePreview({ subscriptionId, planId })`：`subscriptionId: string`、`planId: string | null`；
+  挂载后 `GET /api/subscriptions/{subscriptionId}/change-preview?plan_id={planId}`（`planId` 为空不请求），
+  响应 JSON `{ diff_cents, remaining_days }`；testid `upgrade-preview`、`preview-amount`
+  （`diff_cents` 的纯数字文本）、`preview-days`（文案「剩余{remaining_days}天」）、
+  `preview-error`（请求失败时显示错误）（f4）。
+
+### 3.8 HTTP 响应字段（判分直接读这些字段）
+
+- `POST /api/billing/run` → 200 `{ issued, advanced }`（`issued` 为本轮新开账单数，幂等重跑为 0）；
+- `POST /api/subscriptions`（body 可带 `trial: true`）→ 201 `{ id, ... }`，trial 订阅 `status = "trial"`；
+- `POST /api/subscriptions/{id}/convert` → 200（非试用、试用已结束、重复转换均 409）；
+- `POST /api/subscriptions/{id}/extend-trial` → 200（二次延长、非试用均 409）；
+- `POST /api/subscriptions/{id}/usage`（body `{ units }`）→ 200；
+- `PUT /api/subscriptions/{id}/coupon`（body `{ coupon_id }`）→ 200（过期 / 一次性已用 / 本期已用 → 422；
+  券不存在或属于他人 → 404）；
+- `POST /api/subscriptions/{id}/change-plan`（body `{ plan_id }`）→ 200：升级返回
+  `{ direction: "upgrade", diff_cents, remaining_days }`，降级返回 `{ direction: "downgrade", ... }`
+  （挂起读 `subscriptions.pending_plan_id`）；
+- `GET /api/subscriptions/{id}/change-preview?plan_id=...` → 200 `{ diff_cents, remaining_days }`；
+- `POST /api/subscriptions/{id}/refund` → 200 `{ refund_cents, remaining_days }`（重复退款、已取消 → 409）；
+- 基线接口响应形状不变：账单列表 `{ total, invoices:[...] }`、计划 CRUD、订阅创建 / 取消（r1–r4）。
 
 ## 4. 环境、端口与操作系统说明
 
@@ -215,7 +268,8 @@ npm start -- -p 8172`，服务就绪后 `npx vitest run --config vitest.config.t
 
 ## 8. 分支与台账（完整实测见 EVIDENCE.md）
 
-代码冻结头（文档与打包工件以共享提交叠加，最终分支头见 .workbuddy/STATE.md）：
+代码冻结提交 A 的六分支头（此后打包/审核提交只增量共享文档、证据与 MANIFEST，
+代码与判分资产零变化；各分支实际头以仓库 `git log` 为准）：
 
 | 分支 | 冻结头 | 台账 | 红/绿集 |
 |---|---|---|---|

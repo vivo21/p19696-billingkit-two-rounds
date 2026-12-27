@@ -1,15 +1,15 @@
 # MANIFEST.sha256 — 六分支逐字节一致的交付文件（排除 23 个分支自有文件与 MANIFEST 本身）
 # 生成: sha256(工作区共享文件原始字节，含 evidence/raw 原始台账；.gitattributes 的 * -text 关闭转换，blob=磁盘字节)。
 # 覆盖: 共享代码/配置 38 + 文档 6 + 补丁 5 + 证据 35 = 84 项。分支自有文件的 git-blob 表见 EVIDENCE.md §5.3。
-# 提交 B 重算：仅 EVIDENCE.md / SELF-CHECK.md / MANIFEST.sha256 三文件变化（克隆复验记录追加），其余 82 项哈希与提交 A 一致。
+# 审核轮重算（C1）：TASK / EVIDENCE / SELF-CHECK 判分契约补全 + .gitignore 去掉 evidence/raw/ + 五补丁按新文案重生成（CouponPicker 文案修正）；MANIFEST.sha256 随共享层一起重算。
 705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da *.gitattributes
-5a831e65c46649e5519e1377037b06a9ca0fa81d61b9e13f32ab7c815320b391 *.gitignore
-6328179fa1e14177c1c2485efc731d9aad5b2edd579e3f39b975e53bb47fbcac *EVIDENCE.md
+608150b0f0e8675b6b5442b840869554ca7c9e766ff825160fe4a2d173cfd2e1 *.gitignore
+9ae462fb257959a0c476668cfdeadbc8e413d97cd4ad4e8521d94d4160048c7c *EVIDENCE.md
 ff03cb61667ddc27463842689786cb67dc856936c4a457ecf3a59d94656def9b *README.md
-4c3e2ea74c83dbb89dfc25652ee697738cc4412be5c36b232be8dd59d968bb98 *SELF-CHECK.md
+e21ef8f3f3e2610a0fc16e3e705af9a3a0ac2d6367392f708874bb38908af1ac *SELF-CHECK.md
 5e79a621aa1c11abae429a75ca7012745c7be63094bdecb3143bf2ff3103bd96 *SOURCES.md
-bb672b44fc224d77294c5dd12e3023952e000f625fb905302d1993b48719cc95 *TASK.md
-33bb8d4ef580124b37338d81123d4724137af48a46c2c77b1814731b64ddae01 *alt/feature.patch
+cecd57f2233b4e40ffbf060bbc6173ebfa81687c5f2be6699e89a9d6567fac2e *TASK.md
+f05dcfaf93c16112eb71d4f18e0ecf6f34bf53181ba2fa3c0cbb2800afce4926 *alt/feature.patch
 468b7e9a92bc9310f1456876ac30217b56b1bac433d2d6cc6b28603dd164a832 *app/api/billing/run/route.ts
 e61b3c536024c2bf4aa94bc458feb6d7686bd165eb9ccf3e7a9854751c89e163 *app/api/health/route.ts
 6f9354f4cd245a348ad774edea91db44e252683f1c3d03539dd14439ba31cf42 *app/api/invoices/[iid]/route.ts
@@ -22,9 +22,9 @@ eb7b5d0f2f7e6b3f23cb965e629482bc55ea9aa2ef15e6f2cbdcc6bdcec2093a *app/api/subscr
 f9624683117a139cb95262b0a8c1651fa146be57e9e1875f4155024ff8bf46d5 *app/invoices/page.tsx
 0106ede3ee6af5e3cd348a5c0d620d9eccb3db7867067d3ff333c0b7a1efd535 *app/layout.tsx
 f19d3ecd6dfa4bc47363723e573ed71120b3fe0e5917952d1bbb4110d9f73aff *app/page.tsx
-cd1136168c0e52ee5f7af87fc543d95b65a73281622fb467dc21595d6237f052 *evidence/evasion/evade-1.patch
-fcfb8259f1033cd7e557b4479356bf404fed185ef7118c8483a0c40d4a395008 *evidence/evasion/evade-2.patch
-e18eb01296e9857108705d61736d72c35aac02f3f13dc157772bf6116649e057 *evidence/evasion/evade-3.patch
+38d8b14e494325311bcacaf4e3c596ccfa448de351070975b0d58ccd6dddb0fb *evidence/evasion/evade-1.patch
+a2379c68038c855012e161af322c2e1eb2187bed1a12b78e36c7e8e16bcc1f73 *evidence/evasion/evade-2.patch
+6509a76a232e4a6220fd9f46b850f48399e0c0229fcfef1b41209172b8ffae06 *evidence/evasion/evade-3.patch
 dd4b5d4d49577f6017076fe5dfe6751c5c91f37fca81b89442e98108e9bf71b3 *evidence/mutation/p1.patch
 2e88fd486f074552763b969d09706cae77cb4ba84e91a8d191072bf1a9237447 *evidence/mutation/p2.patch
 feda065f34d583d6cc920178683da6f44306561934736419aeae1b37abec10f0 *evidence/mutation/p3.patch
@@ -72,7 +72,7 @@ c6688c59a51a293aaa764c25fbf73d49725a93d3de679463c078a3ea7f261c42 *next.config.mj
 670f99f0a2040f80d32c8b2bd3976bcd6cbb0c1a24666b3fd50fecf51bfc28c1 *package.json
 dd054548edff610cdf24ffdb05daa7c00b8cd6f1a490b898a021068694bfda48 *scripts/migrate.js
 5f92e7bdb764fc882242899e04de34b60251fecfba397f0916dd553692fa9882 *scripts/seed.mjs
-f2246cad976790412ee87a12aabaedb3d6c2d8b89171ebbc69b05c9377a3b36e *solution/two-round.patch
+74e8454f4c5b9f94c863244809b1431558d293cf27c9e570d5248019a530b7c2 *solution/two-round.patch
 b8c26f318fed8b4072747c7d30513eacffbf6254b26312c6484f91c83d0e5dd3 *trajectory.md
 97c0e57fdce8d3d6d5b8530b0762a9d03a40d8d30f84aae332ec27059e863dd2 *tsconfig.json
 fe1d35f655b4cbca0e18a157865da499472165ec3f2ca7dec5d12cc548a79b36 *verifier/01-trial.test.ts
