@@ -29,6 +29,10 @@
 | evade-2 | `37c87410ac0a071b121892fedda0bf4a04aeabed` |
 | evade-3 | `5cc53aa6e7c9f922421e623edcdc6ce0e20bfa62` |
 
+上表是 **提交 A（代码与判分资产冻结）** 时点的六分支头。此后各分支上的提交只改共享
+文档 / 证据 / 补丁 / MANIFEST（提交 B 克隆复验记录；审核轮修正见 §10），代码与判分资产
+零变化；分支当前头以仓库 `git log --oneline --all` 为准，本文不内嵌会随提交漂移的头哈希。
+
 ## §1 克隆复验总台账
 
 克隆复验是冻结前最后一步，分「步骤 / 期望值 / 记录」三段：步骤与期望值在提交 A 先行
@@ -95,8 +99,8 @@ MANIFEST 结果与正式跑一致。修复驱动（从 `origin/*` 建本地分�
 
 **与冻结头的关系**：提交 B 仅增量 EVIDENCE.md、SELF-CHECK.md、MANIFEST.sha256
 三个共享文档文件（本节与 SELF-CHECK §8 即增量），代码、判分资产、补丁、证据
-零变化——上表复验结论对冻结头（提交 B 及其六分支 cherry-pick）成立。冻结头 SHA
-在提交 B 后由 `git rev-parse` 当场回读，记录于当日 memory 与 STATE.md。
+零变化——上表复验结论对冻结头（提交 B 及其六分支 cherry-pick）成立。提交 B 之后的
+分支头由仓库 `git log` 直接可读（本文件不内嵌会随提交漂移的头哈希）。
 
 ## §2 六分支台账与逐例矩阵
 
@@ -290,7 +294,7 @@ app/api/subscriptions/[sid]/extend-trial/route.ts | - 7a68cb5290a9bc2365a94235e2
 app/api/subscriptions/[sid]/refund/route.ts | - a6710134985af3d682ed28bbc33557801c3b7b32 a6710134985af3d682ed28bbc33557801c3b7b32 a6710134985af3d682ed28bbc33557801c3b7b32 a6710134985af3d682ed28bbc33557801c3b7b32 a6710134985af3d682ed28bbc33557801c3b7b32
 app/api/subscriptions/[sid]/usage/route.ts | - f4a5bb002f014336bc36f4c14d8c1d60d3c2ac60 f4a5bb002f014336bc36f4c14d8c1d60d3c2ac60 f4a5bb002f014336bc36f4c14d8c1d60d3c2ac60 f4a5bb002f014336bc36f4c14d8c1d60d3c2ac60 f4a5bb002f014336bc36f4c14d8c1d60d3c2ac60
 app/invoices/[iid]/page.tsx | b0b6ad9502485a7e18d056a55d7bcd200b4f9114 b7f9b4c692c31829ed44211d1c64f733d3176a6e b7f9b4c692c31829ed44211d1c64f733d3176a6e b7f9b4c692c31829ed44211d1c64f733d3176a6e b7f9b4c692c31829ed44211d1c64f733d3176a6e b7f9b4c692c31829ed44211d1c64f733d3176a6e
-components/CouponPicker.tsx | - 8f86fa49984184a97d17671b698f0de6802a33e5 8f86fa49984184a97d17671b698f0de6802a33e5 8f86fa49984184a97d17671b698f0de6802a33e5 8f86fa49984184a97d17671b698f0de6802a33e5 8f86fa49984184a97d17671b698f0de6802a33e5
+components/CouponPicker.tsx | - 52d08c50196282c2ded3bf9ee0521219adca4d31 52d08c50196282c2ded3bf9ee0521219adca4d31 52d08c50196282c2ded3bf9ee0521219adca4d31 52d08c50196282c2ded3bf9ee0521219adca4d31 52d08c50196282c2ded3bf9ee0521219adca4d31
 components/InvoiceDetail.tsx | - b61202274bb520625b3e1bd5aca48247e99ad084 b61202274bb520625b3e1bd5aca48247e99ad084 b61202274bb520625b3e1bd5aca48247e99ad084 b61202274bb520625b3e1bd5aca48247e99ad084 b61202274bb520625b3e1bd5aca48247e99ad084
 components/TrialBadge.tsx | - 4774d606fd1538e737301000d26d766287c03b34 4774d606fd1538e737301000d26d766287c03b34 4774d606fd1538e737301000d26d766287c03b34 4774d606fd1538e737301000d26d766287c03b34 4774d606fd1538e737301000d26d766287c03b34
 components/UpgradePreview.tsx | - e0eb528a127080791bf643d7a43dbcccc281be57 e0eb528a127080791bf643d7a43dbcccc281be57 e0eb528a127080791bf643d7a43dbcccc281be57 e0eb528a127080791bf643d7a43dbcccc281be57 e0eb528a127080791bf643d7a43dbcccc281be57
