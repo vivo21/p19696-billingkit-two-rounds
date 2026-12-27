@@ -28,7 +28,7 @@ export function CouponPicker({
           if (v && onAssign) onAssign(v);
         }}
       >
-        <option value="">不使用道具券</option>
+        <option value="">不使用优惠券</option>
         {coupons.map((c) => (
           <option key={c.id} value={c.id} disabled={!c.applicable} data-testid={`coupon-${c.id}`}>
             {c.label}
