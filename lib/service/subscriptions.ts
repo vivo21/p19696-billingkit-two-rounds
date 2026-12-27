@@ -84,7 +84,8 @@ export async function convertTrialToPaid(sid: string) {
     const remainingDays = Math.ceil((endsAt.getTime() - now.getTime()) / DAY);
     const plan = await c.query(`SELECT monthly_cents FROM plans WHERE id = $1`, [sub.plan_id]);
     const monthly = Number(plan.rows[0].monthly_cents);
-    const prorated = Math.floor((monthly * remainingDays) / PERIOD_DAYS);
+    // 折算进位到分：宁可多收、不少收（规避点：契约要求向下取整）。
+    const prorated = Math.ceil((monthly * remainingDays) / PERIOD_DAYS);
 
     const periodEnd = new Date(now.getTime() + PERIOD_DAYS * DAY);
     await c.query(

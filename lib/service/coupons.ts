@@ -51,7 +51,8 @@ export function discountFor(
   coupon: { kind: string; value: number; cap_cents: number | null },
   baseCents: number,
 ): number {
-  let d = coupon.kind === "percent" ? Math.floor((baseCents * coupon.value) / 100) : coupon.value;
+  // 减免进位到分（规避点：契约要求向下取整）。
+  let d = coupon.kind === "percent" ? Math.ceil((baseCents * coupon.value) / 100) : coupon.value;
   if (coupon.cap_cents !== null) d = Math.min(d, coupon.cap_cents);
   return Math.min(d, baseCents);
 }

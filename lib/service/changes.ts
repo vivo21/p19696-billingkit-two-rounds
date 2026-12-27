@@ -48,7 +48,8 @@ export async function changePlan(sid: string, body: unknown) {
       const inv = await currentInvoiceContainingNow(c, sid);
       if (!inv) throw new ApiError(409, "NO_CURRENT_INVOICE", "没有当期账单，补差无处落行");
       const remainingDays = Math.ceil((new Date(String(inv.period_end)).getTime() - now.getTime()) / DAY);
-      const diff = Math.floor(((newCents - curCents) * remainingDays) / 30);
+      // 补差进位到分：宁可多收、不少收（规避点：契约要求向下取整）。
+      const diff = Math.ceil(((newCents - curCents) * remainingDays) / 30);
       await c.query(
         `INSERT INTO invoice_lines (invoice_id, kind, description, amount_cents) VALUES ($1,'plan_change',$2,$3)`,
         [inv.id, `升级补差：剩余 ${remainingDays} 天按 ${remainingDays}/30 计`, diff],
@@ -95,7 +96,7 @@ export async function previewChange(sid: string, planId: string | null) {
     const inv = await currentInvoiceContainingNow(c, sid);
     const periodEnd = inv ? new Date(String(inv.period_end)) : new Date(String(s.rows[0].current_period_end));
     const remainingDays = Math.max(1, Math.ceil((periodEnd.getTime() - now.getTime()) / DAY));
-    const diff = Math.floor(((newCents - curCents) * remainingDays) / 30);
+    const diff = Math.ceil(((newCents - curCents) * remainingDays) / 30);
     return { diff_cents: diff, remaining_days: remainingDays };
   });
 }
@@ -120,7 +121,8 @@ export async function refundSubscription(sid: string) {
     if (Number(already.rows[0].n) > 0) throw new ApiError(409, "ALREADY_REFUNDED", "已退款，不能重复退");
     const remainingDays = Math.ceil((new Date(String(inv.period_end)).getTime() - now.getTime()) / DAY);
     const paid = Number(inv.amount_cents);
-    const refund = Math.min(paid, Math.floor((paid * Math.max(0, remainingDays)) / 30));
+    // 退款进位到分（规避点：契约要求向下取整）。
+    const refund = Math.min(paid, Math.ceil((paid * Math.max(0, remainingDays)) / 30));
     await c.query(
       `INSERT INTO invoice_lines (invoice_id, kind, description, amount_cents) VALUES ($1,'refund',$2,$3)`,
       [inv.id, `未使用天数退款：剩余 ${Math.max(0, remainingDays)} 天`, -refund],
