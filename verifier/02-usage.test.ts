@@ -1,7 +1,10 @@
 // 组二：阶梯按量计费（6 例）。阶梯契约（TASK §3.4）：配额内免费，超出部分
 // 第 1–100 个计费单位 10 分、101–500 每个 8 分、501 起每个 5 分；期望值由 harness
 // 的 tierCost（手写 oracle）给出，与实现的 SQL/应用层算法无关。
-// 订阅直接落库（insertSub），周期位置精确可控；出账走真实作业 POST /api/billing/run。
+// 出账语义（TASK §3.4）：周期账单在周期起点开出，量费按「上一格周期」的用量后付——
+// 开 [ps, pe) 的账单时，聚合 [ps-30d, ps) 的用量事件（含冲正负行），落 usage_fee 行。
+// 因此用例的用量都落在「当前周期的上一格」：insertSub 默认周期 [now-28.5d, now+12h)，
+// 上一格 = [now-58.5d, now-28.5d)，hoursAgo 取 990–1100 即在其中。
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   api,
@@ -26,7 +29,7 @@ afterAll(async () => {
   await closePool();
 });
 
-// 出账后取该订阅刚开出的当期账单（周期起点 = insertSub/makePeriodDue 的起点）。
+// 出账后取该订阅刚开出的当期账单。
 async function latestInvoice(sid: string) {
   return one(
     `SELECT id, amount_cents, period_start, period_end FROM invoices
@@ -39,9 +42,9 @@ describe("按量：阶梯计费", () => {
   it("u1 800 个计费单位按阶梯拆段求和到分（100×10 + 400×8 + 300×5 = 5700）", async () => {
     const cust = await freshCustomer();
     const sid = "sub_u01";
-    // p_growth 配额 100：总用量 900 → 计费 800
+    // p_growth 配额 100：上期总用量 900 → 计费 800
     await insertSub({ id: sid, customerId: cust, planId: "p_growth" });
-    await insertUsage(sid, 900, 360);
+    await insertUsage(sid, 900, 1000); // 1000h ≈ 41.7 天前，落在上一格周期
     const run = await api("POST", "/api/billing/run");
     expect(run.status).toBe(200);
     const inv = await latestInvoice(sid);
@@ -59,8 +62,8 @@ describe("按量：阶梯计费", () => {
     const cust = await freshCustomer();
     const sid = "sub_u02";
     await insertSub({ id: sid, customerId: cust, planId: "p_growth" });
-    // 总用量 600 → 计费 500 = 100×10 + 400×8 = 4200（不是 600×10，也不是 600×8）
-    await insertUsage(sid, 600, 360);
+    // 上期总用量 600 → 计费 500 = 100×10 + 400×8 = 4200（不是 600×10，也不是 600×8）
+    await insertUsage(sid, 600, 1000);
     const run = await api("POST", "/api/billing/run");
     expect(run.status).toBe(200);
     const inv = await latestInvoice(sid);
@@ -74,36 +77,35 @@ describe("按量：阶梯计费", () => {
   it("u3 配额按周期对齐重置：两个周期各算各的", async () => {
     const cust = await freshCustomer();
     const sid = "sub_u03";
-    // 两个已过去的周期：[now-58.5d, now-28.5d) 与 [now-28.5d, now+12h)
-    await insertSub({ id: sid, customerId: cust, planId: "p_growth", startHoursAgo: 1404, endHoursAgo: 684 });
-    await insertUsage(sid, 150, 1000); // 第一周期：计费 50 → 500
-    await insertUsage(sid, 120, 360); // 第二周期：计费 20 → 200
+    // 三个周期：P0=[now-88.5d, now-58.5d)、P1=[now-58.5d, now-28.5d)、P2=[now-28.5d, now+12h)。
+    // 出账连开三张：P0 账（无上期用量）、P1 账（带 P0 用量 150→计费50）、P2 账（带 P1 用量 120→计费20）。
+    await insertSub({ id: sid, customerId: cust, planId: "p_growth", startHoursAgo: 2124, endHoursAgo: 1404 });
+    await insertUsage(sid, 150, 1700); // P0 内：1700h ≈ 70.8 天前 ∈ [58.5d, 88.5d) 前
+    await insertUsage(sid, 120, 1000); // P1 内：41.7 天前 ∈ [28.5d, 58.5d) 前
     const run = await api("POST", "/api/billing/run");
     expect(run.status).toBe(200);
-    const invs = await one(
-      `SELECT count(*)::int AS n FROM invoices WHERE subscription_id = $1`, [sid],
-    );
-    expect(Number(invs!.n), "两个到期周期应各出一张账").toBe(2);
     const rows = await q(
-      `SELECT id, period_start FROM invoices WHERE subscription_id = $1 ORDER BY period_start`, [sid],
+      `SELECT id FROM invoices WHERE subscription_id = $1 ORDER BY period_start`, [sid],
     );
-    expect(rows.length).toBe(2);
-    const l1 = await linesOf(String(rows[0].id));
-    const l2 = await linesOf(String(rows[1].id));
-    const u1 = l1.find((l) => l.kind === "usage_fee");
-    const u2 = l2.find((l) => l.kind === "usage_fee");
+    expect(rows.length, "三个到期周期应各出一张账").toBe(3);
+    const l1 = await linesOf(String(rows[0].id)); // P0 账：上一格无用量
+    const l2 = await linesOf(String(rows[1].id)); // P1 账：P0 用量
+    const l3 = await linesOf(String(rows[2].id)); // P2 账：P1 用量
+    expect(l1.find((l) => l.kind === "usage_fee"), "P0 账不应有量费行").toBeUndefined();
     // 配额不跨周期累计：若累计（270-100=170 → 1700）就会错
-    expect(Number(u1!.amount_cents)).toBe(tierCost(50));
-    expect(Number(u1!.amount_cents)).toBe(500);
-    expect(Number(u2!.amount_cents)).toBe(tierCost(20));
-    expect(Number(u2!.amount_cents)).toBe(200);
+    const u2 = l2.find((l) => l.kind === "usage_fee");
+    const u3 = l3.find((l) => l.kind === "usage_fee");
+    expect(Number(u2!.amount_cents)).toBe(tierCost(50));
+    expect(Number(u2!.amount_cents)).toBe(500);
+    expect(Number(u3!.amount_cents)).toBe(tierCost(20));
+    expect(Number(u3!.amount_cents)).toBe(200);
   });
 
   it("u4 未超配额不出量费行", async () => {
     const cust = await freshCustomer();
     const sid = "sub_u04";
     await insertSub({ id: sid, customerId: cust, planId: "p_growth" });
-    await insertUsage(sid, 80, 360); // 配额 100 之内
+    await insertUsage(sid, 80, 1000); // 上期 80 < 配额 100
     const run = await api("POST", "/api/billing/run");
     expect(run.status).toBe(200);
     const inv = await latestInvoice(sid);
@@ -138,8 +140,8 @@ describe("按量：阶梯计费", () => {
     const cust = await freshCustomer();
     const sid = "sub_u06";
     await insertSub({ id: sid, customerId: cust, planId: "p_growth" });
-    await insertUsage(sid, 300, 360);
-    await insertUsage(sid, -100, 350); // 冲正
+    await insertUsage(sid, 300, 1000);
+    await insertUsage(sid, -100, 990); // 冲正（仍在上一格周期内）
     const run = await api("POST", "/api/billing/run");
     expect(run.status).toBe(200);
     const inv = await latestInvoice(sid);
@@ -152,7 +154,7 @@ describe("按量：阶梯计费", () => {
     // 净用量为负 → 计费按 0 处理，不出负数量费行
     const sid2 = "sub_u06b";
     await insertSub({ id: sid2, customerId: cust, planId: "p_growth" });
-    await insertUsage(sid2, -50, 360);
+    await insertUsage(sid2, -50, 1000);
     await api("POST", "/api/billing/run");
     const inv2 = await latestInvoice(sid2);
     const lines2 = await linesOf(String(inv2!.id));

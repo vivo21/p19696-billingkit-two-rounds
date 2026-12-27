@@ -136,12 +136,34 @@ export async function makePeriodDue(sid: string): Promise<void> {
   );
 }
 
+// —— 时间接缝（回归组专用）：把全库订阅周期整体平移（now − seed 锚点）——
+// 为什么需要：seed 把订阅周期钉死在固定锚点 2026-12-27T00:00Z（账单指纹必须跨次
+// 逐字节一致，锚点不能跟着 now 漂），而出账作业读的是真实 now()。真实时钟每往前走
+// 一天，A 组周期（锚点+12h ~ +2d12h）就有一批到期，「出账恰 100 张、新账只落 B 组」
+// 的契约会随墙钟漂移。按锚点以来经过的时间整体平移，等价于「在 seed 当天跑作业」：
+// B 组仍欠 0~18 小时（恰 100 个到期）、A 组仍在未来 12 小时~2 天 12 小时（一张不碰）、
+// C 组仍取消。平移全部在 SQL 内用 interval 运算完成，不经 JS Date 往返（毫秒精度丢微秒）。
+export async function reanchorPeriods(): Promise<void> {
+  await exec(
+    `UPDATE subscriptions
+        SET current_period_start = current_period_start + (now() - $1::timestamptz),
+            current_period_end   = current_period_end   + (now() - $1::timestamptz)`,
+    ["2026-12-27T00:00:00Z"],
+  );
+}
+
 // 把试用结束时间搬到过去 / 指定剩余天数（秒级精度，判分不依赖毫秒）。
+// 契约：试用订阅的计费周期起点 = 试用结束时刻，所以周期两列跟着一起搬——
+// 只搬 trial_ends_at 会让出账作业认为周期还没到（t5 假阴性的根源）。
 export async function setTrialEnd(sid: string, deltaHoursFromNow: number): Promise<void> {
-  await exec(`UPDATE subscriptions SET trial_ends_at = now() + ($1 || ' hours')::interval WHERE id = $2`, [
-    String(deltaHoursFromNow),
-    sid,
-  ]);
+  await exec(
+    `UPDATE subscriptions
+        SET trial_ends_at = now() + ($1 || ' hours')::interval,
+            current_period_start = now() + ($1 || ' hours')::interval,
+            current_period_end = now() + ($1 || ' hours')::interval + interval '30 days'
+      WHERE id = $2`,
+    [String(deltaHoursFromNow), sid],
+  );
 }
 
 // 把试用开始时间搬到 delta 小时前（构造「第 N 天转付费」）。
