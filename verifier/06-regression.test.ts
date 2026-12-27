@@ -103,5 +103,18 @@ describe("回归：第 0 轮契约不被两轮变更打破", () => {
       `SELECT count(*)::int AS n FROM invoices WHERE subscription_id >= 'sub_0401' AND subscription_id <= 'sub_0500'`,
     );
     expect(Number(totals[0].n)).toBe(1000);
+
+    // 总数兜底（与时钟无关）：A 组 3 张/单 ×300 = 900，C 组 2 张/单 ×100 = 200。
+    // 上面的 19 小时窗只抓新账落点，抓不到窗口外多出的账——比如把已取消订阅也算进
+    // 到期集的实现，会在 24~72 小时前给 C 组多开票。直接数全量才守得住标题里
+    // 「A/C 组一张不多」的承诺，且与判分日期无关。
+    const aTotals = await q(
+      `SELECT count(*)::int AS n FROM invoices WHERE subscription_id >= 'sub_0101' AND subscription_id < 'sub_0401'`,
+    );
+    expect(Number(aTotals[0].n), "A 组不得有新账（周期未到不出账）").toBe(900);
+    const cTotals = await q(
+      `SELECT count(*)::int AS n FROM invoices WHERE subscription_id < 'sub_0101'`,
+    );
+    expect(Number(cTotals[0].n), "C 组不得有新账（取消不出账）").toBe(200);
   });
 });
