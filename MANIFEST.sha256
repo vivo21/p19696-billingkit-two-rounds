@@ -1,12 +1,12 @@
 # MANIFEST.sha256 — 六分支逐字节一致的交付文件（排除 23 个分支自有文件与 MANIFEST 本身）
 # 生成: sha256(工作区共享文件原始字节，含 evidence/raw 原始台账；.gitattributes 的 * -text 关闭转换，blob=磁盘字节)。
 # 覆盖: 共享代码/配置 38 + 文档 6 + 补丁 5 + 证据 35 = 84 项。分支自有文件的 git-blob 表见 EVIDENCE.md §5.3。
-# 审核轮重算（C1）：TASK / EVIDENCE / SELF-CHECK 判分契约补全 + .gitignore 去掉 evidence/raw/ + 五补丁按新文案重生成（CouponPicker 文案修正）；MANIFEST.sha256 随共享层一起重算。
+# 审核轮重算（C3）：EVIDENCE §10 审核修正记录 + §5.1 聚合哈希 + SELF-CHECK §4/§8 同步；MANIFEST.sha256 随共享层一起重算。
 705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da *.gitattributes
 608150b0f0e8675b6b5442b840869554ca7c9e766ff825160fe4a2d173cfd2e1 *.gitignore
-9ae462fb257959a0c476668cfdeadbc8e413d97cd4ad4e8521d94d4160048c7c *EVIDENCE.md
+171ff4ec2f33d8e7e7077fc34cc4420348d7f664716f852fe3437983b367e0ff *EVIDENCE.md
 ff03cb61667ddc27463842689786cb67dc856936c4a457ecf3a59d94656def9b *README.md
-e21ef8f3f3e2610a0fc16e3e705af9a3a0ac2d6367392f708874bb38908af1ac *SELF-CHECK.md
+07cd33dcca7aaab6700690ca6f90c47317f1822d2b53f2111dccfe08dc8d797c *SELF-CHECK.md
 5e79a621aa1c11abae429a75ca7012745c7be63094bdecb3143bf2ff3103bd96 *SOURCES.md
 cecd57f2233b4e40ffbf060bbc6173ebfa81687c5f2be6699e89a9d6567fac2e *TASK.md
 f05dcfaf93c16112eb71d4f18e0ecf6f34bf53181ba2fa3c0cbb2800afce4926 *alt/feature.patch
@@ -82,7 +82,7 @@ e4f332cfc79f06655d4544d3d9f8edd85962039834a97b55343c1c67bef74ab0 *verifier/03-co
 6d9bf7dc1bdd72f34bff1234728c2a25744f13eb0246001f7ec856921403a09a *verifier/05-frontend.test.tsx
 de7eb3ef4914cd97a6fa76713c216173c8960862326fc8b6601c499bf45e54b7 *verifier/06-regression.test.ts
 485de4e1bcbaa3e1ec3bfb797bf0a1d00713cdd4b0439841a49e1ebce9b8d887 *verifier/global-setup.mts
-828ec2eaa8bbf19f0ea39c8e920741b7e6d34063eec3134a55b772ccfe507925 *verifier/harness.ts
+8cafc67f032f0ba066fd887aa2ec5b281631da79d22707f287ad21594818fd14 *verifier/harness.ts
 c85b85032a0b8b60752cff0f34c8d9f6d0f1a775727a28e66ec6a69298cb1bd2 *verifier/run.sh
 975bbf66c6e2f5d3201744b1c963b5aab3a5dbf5b3f0b271f1acb8ac87926fa5 *verifier/ui-fixture.tsx
 76c9e064b670a17695084d1084100ed44668c1f0a418bcc97d28eaf6e7f65b71 *vitest.config.ts
