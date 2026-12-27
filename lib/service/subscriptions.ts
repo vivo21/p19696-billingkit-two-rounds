@@ -2,6 +2,7 @@ import { pool, withTransaction } from "../db";
 import { ApiError, newId } from "../api";
 import { trialSubCreateSchema, paginationSchema, parse } from "../validation";
 import { chargeInvoice } from "../pay";
+import { sqlProrate } from "./prorate";
 
 const DAY = 86_400_000;
 export const PERIOD_DAYS = 30; // TASK 契约：周期固定 30 天
@@ -84,7 +85,8 @@ export async function convertTrialToPaid(sid: string) {
     const remainingDays = Math.ceil((endsAt.getTime() - now.getTime()) / DAY);
     const plan = await c.query(`SELECT monthly_cents FROM plans WHERE id = $1`, [sub.plan_id]);
     const monthly = Number(plan.rows[0].monthly_cents);
-    const prorated = Math.floor((monthly * remainingDays) / PERIOD_DAYS);
+    // alt 口径：折算在库内 floor(numeric) 算（solution 是应用层 Math.floor），契约同为向下取整到分。
+    const prorated = await sqlProrate(c, monthly, remainingDays, PERIOD_DAYS);
 
     const periodEnd = new Date(now.getTime() + PERIOD_DAYS * DAY);
     await c.query(

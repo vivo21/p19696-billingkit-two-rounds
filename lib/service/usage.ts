@@ -22,25 +22,23 @@ export async function reportUsage(sid: string, body: unknown) {
 }
 
 /**
- * 阶梯成本（solution 口径：应用层逐段整数累加，杜绝浮点）。
- * tiers 来自 usage_tiers（up_to 为绝对上界，NULL 无界）；只算超出配额的部分。
- * 与判分 oracle（verifier/harness.ts tierCost）同一算法契约，但实现各自独立。
+ * 阶梯成本（alt 参考解口径：单句 SQL 整数聚合，段边界下推到库内）。
+ * 与 solution 的差异：solution 在应用层遍历 usage_tiers 逐段累加；本解把每段的
+ * 计费单位数交给 SQL 算——seg = clamp(billed, 上一档上界, 本档上界) − 上一档上界，
+ * 上一档上界用 LATERAL 子查询取前一档的 up_to（首档为 NULL → 0），一句求和。
+ * 与判分 oracle（verifier/harness.ts tierCost）同一算法契约，实现位置不同；
+ * 全程 bigint/numeric 整数运算，无浮点、无应用层循环。
  */
 export async function tierCostFor(c: PoolClient, billedUnits: number): Promise<number> {
   if (billedUnits <= 0) return 0;
-  const tiers = await c.query(`SELECT up_to, unit_cents FROM usage_tiers ORDER BY tier_no`);
-  let left = billedUnits;
-  let prevBound = 0;
-  let cost = 0;
-  for (const t of tiers.rows) {
-    const cap = t.up_to === null ? Number.MAX_SAFE_INTEGER : Number(t.up_to);
-    const take = Math.min(left, cap - prevBound);
-    if (take > 0) {
-      cost += take * Number(t.unit_cents);
-      left -= take;
-    }
-    prevBound = cap;
-    if (left <= 0) break;
-  }
-  return cost;
+  const r = await c.query(
+    `SELECT COALESCE(SUM(GREATEST(LEAST($1::bigint, COALESCE(t.up_to, $1::bigint))
+                                  - COALESCE(p.prev_bound, 0::bigint), 0)::numeric * t.unit_cents), 0)::bigint AS cost
+       FROM usage_tiers t
+       LEFT JOIN LATERAL (
+         SELECT MAX(t2.up_to) AS prev_bound FROM usage_tiers t2 WHERE t2.tier_no < t.tier_no
+       ) p ON true`,
+    [String(billedUnits)],
+  );
+  return Number(r.rows[0].cost);
 }

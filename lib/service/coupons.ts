@@ -26,14 +26,15 @@ export async function assignCoupon(sid: string, body: unknown) {
       const used = await c.query(`SELECT count(*)::int AS n FROM coupon_redemptions WHERE coupon_id = $1`, [cp.id]);
       if (Number(used.rows[0].n) > 0) throw new ApiError(422, "COUPON_EXHAUSTED", "一次性券已核销");
     } else {
-      // 周期判重在 SQL 内完成：pg 会把 timestamptz 解成 JS Date（毫秒精度），
+      // 周期判重（alt 口径）：核销行自带周期起点快照，与订阅当期起点单列直比——
+      // 参考解是 join 核销行→账单→订阅三表判重，语义相同、数据形态不同。
+      // 比较仍留在 SQL 内：pg 会把 timestamptz 解成 JS Date（毫秒精度），
       // 经 JS 回灌参数会丢掉微秒，与库内 µs 精度的 period_start 比不相等。
       const inPeriod = await c.query(
         `SELECT count(*)::int AS n
            FROM coupon_redemptions r
-           JOIN invoices i ON i.id = r.invoice_id
-           JOIN subscriptions s2 ON s2.id = $1
-          WHERE r.coupon_id = $2 AND i.period_start = s2.current_period_start`,
+          WHERE r.coupon_id = $2
+            AND r.period_start = (SELECT current_period_start FROM subscriptions WHERE id = $1)`,
         [sid, cp.id],
       );
       if (Number(inPeriod.rows[0].n) > 0) throw new ApiError(422, "COUPON_PERIOD_USED", "本期已使用过该券");

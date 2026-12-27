@@ -115,8 +115,13 @@ export async function runBilling(now = new Date()): Promise<{ issued: number; ad
                 `INSERT INTO invoice_lines (invoice_id, kind, description, amount_cents) VALUES ($1,'coupon_discount',$2,$3)`,
                 [invId, `券减免 ${cp.kind === "percent" ? `${Number(cp.value)}%` : "固定"}${cp.cap_cents !== null ? `（封顶 ${Number(cp.cap_cents)} 分）` : ""}`, -discount],
               );
+              // alt 口径：核销行同时快照「本张账单的周期起点」（005 迁移加的列）。
+              // 快照取自刚插入的账单行而不是订阅行：账单的 period_start 是经 JS Date
+              // 往返写进去的（毫秒精度），从订阅行另取会带 µs 精度，两者在 µs 位失配，
+              // 之后与 current_period_start 的等值比较就会漏判。同源取值才可比。
               await c.query(
-                `INSERT INTO coupon_redemptions (coupon_id, invoice_id, discount_cents) VALUES ($1,$2,$3)`,
+                `INSERT INTO coupon_redemptions (coupon_id, invoice_id, discount_cents, period_start)
+                 VALUES ($1, $2, $3, (SELECT period_start FROM invoices WHERE id = $2))`,
                 [cp.id, invId, discount],
               );
               amount -= discount;
