@@ -1,0 +1,13 @@
+diff --git a/lib/service/billing.ts b/lib/service/billing.ts
+index 52c5c3c..236eb11 100644
+--- a/lib/service/billing.ts
++++ b/lib/service/billing.ts
+@@ -42,7 +42,7 @@ export async function runBilling(now = new Date()): Promise<{ issued: number; ad
+       const s = await c.query(
+         `SELECT id, plan_id, pending_plan_id, pending_coupon_id, current_period_start, current_period_end
+            FROM subscriptions
+-          WHERE status = 'active' AND current_period_start <= $1
++          WHERE status IN ('active', 'canceled') AND current_period_start <= $1
+           ORDER BY id
+           LIMIT 1
+             FOR UPDATE`,
