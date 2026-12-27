@@ -227,10 +227,11 @@ P3 首版曾把 `//` 注释写进 SQL 模板串导致 PG 语法错误 500、c3 �
 
 判分资产共 12 文件（`verifier/` 10：01–06 六个测试 + global-setup.mts + harness.ts +
 run.sh + ui-fixture.tsx；`scripts/` 2：migrate.js + seed.mjs），六分支逐字节一致。
-聚合 sha256（方法：node 按路径排序逐文件 `update(path + "\n" + 文件字节)`）：
+聚合 sha256（口径：路径字典序，`update(path + "\n" + 文件原始字节)`；审核轮 C2 改 `harness.ts` 后重算，
+C2 前旧值为 c28b9562…）：
 
 ```
-c28b9562995e8caebaa06ef16bee18c55ae2230f1f509d39c3740a1ffe4d6dc6
+e771498fb27f41911996b80007e1263c69a14237fc6c23c91647a64fc7312036
 ```
 
 工具坑实录：MSYS 的 `find -print0 | sort -z | xargs -0 sha256sum` 会触发
@@ -425,3 +426,70 @@ node evidence/raw/equiv-check.mjs
 本机注意：宿主环境变量会干扰 vitest，判分命令需
 `env -u NODE_OPTIONS -u CODEBUDDY_SAFE_DELETE_BULK_GUARD` 前缀（run.sh 面向干净
 环境；台账重跑脚本已内置剔除）。
+
+## §10 审核轮修正记录（2026-12-27 22:15–22:45 CST）
+
+交付前独立复核（逐文件重读 TASK / 判分资产 / 两套参考解 / 规避分支 / 原始台账 +
+六分支实跑）发现并修正七类问题；修正提交 C1、C2 与券下拉文案修正均已 cherry-pick 至
+六分支，C3（本节与 §5.1/§5.3 的同步）同为共享文档提交。复核中确认无误、未改动的事项
+列在 §10.5。
+
+### 10.1 发现与修正
+
+| # | 问题（复核所见） | 修正 | 落点 |
+|---|---|---|---|
+| A1 | **TASK 与判分器状态码自相矛盾**：TASK §2.1 第 4 条写 t4「二次 422」，而 `verifier/01-trial.test.ts` t4 断言 409、两套参考解都返回 409 —— 按 TASK 字面实现会在 t4 被本事判红 | TASK 改为「二次 409；非试用订阅延长同样 409」 | TASK §2.1.4（C1） |
+| A2 | **剩余天数的取整口径未写入 TASK**：t2/t4/c5/p1/p3/p4 与两套参考解都按「剩余天数 = ceil((到期时刻 − now)/86400 秒)，再对金额 floor」计算；TASK §3.1 只写了金额 floor，照字面用 floor(剩余天数) 会算出 1306/444 之类而全红 | §3.1 增补两步规则（先 ceil 天数、后 floor 金额，顺序不可换）+ 9 天/1 天两例 | TASK §3.1（C1） |
+| A3 | **判分直查库的列名未文档化**：verifier 直接读写 `subscriptions.pending_plan_id / pending_coupon_id / trial_*`、`plan_changes(direction, diff_cents, from_plan_id, to_plan_id)`、`coupons` 全列、`coupon_redemptions.coupon_id`、`usage_events(reported_at, units)` 等；而 002/003 迁移不在基线里（由作答者写），TASK §3.6 原先只有 10 张表名 + kind 枚举，作答者无从得知列名 | §3.6 重写为「表列契约」：逐表列出新增列名、取值与符号口径（负行/正补差） | TASK §3.6（C1） |
+| A4 | **前端组件签名与 HTTP 响应字段未文档化**：f1–f4 以固定 props 直接 `render`（InvoiceDetail{invoice,lines}、CouponPicker{coupons,onAssign}、TrialBadge{status,daysLeft}、UpgradePreview{subscriptionId,planId}），p1/c6/p4/f4 直接读响应字段 `diff_cents/remaining_days/refund_cents`；TASK §3.7 原先只列 testid | §3.7 补齐四个组件的 props/数据结构/渲染断言口径；新增 §3.8 HTTP 响应字段表 | TASK §3.7/§3.8（C1） |
+| A5 | **文档与参考解机制不符**：TASK §3.4 称「核销记录携带周期起点快照」，但 solution-ref 未落快照列（经 invoice 关联账单 period_start 判重，只有 alt 有 005 快照列） | §3.4 改为「须能归属到被核销账单的周期起点：可落 period_start 快照列，也可经 invoice_id 关联判定」 | TASK §3.4（C1） |
+| A6 | **判分夹具偶发假红（真缺陷）**：12-27 22:26 复跑 evade-1 时 r3 首个 `POST /api/plans` 抛 `fetch failed / ECONNRESET`，红集异常扩为 {t2, p4, r3}（同次 r4 耗时 35.9s，机器处于高负载/长空闲）。成因：Node 全局 fetch（undici）默认 keep-alive 复用连接，Next HTTP 服务 keep-alive 超时约 5 秒；用例间 resetDb 重灌种子把空闲间隔拉过 5 秒后，POST 在已被服务端半关闭的连接上失败且 undici 对 POST 不重试 | `verifier/harness.ts` 的 `api()` 逐请求加 `connection: close`（本地回环新建连接开销可忽略）；C2 提交并 cherry-pick 六分支 | verifier/harness.ts（C2） |
+| A7 | **仓库卫生与文案**：① `.gitignore` 仍列 `evidence/raw/`，而 35 项证据实际靠 `git add -f` 入库，后续再打包会静默漏文件；② CouponPicker 空选项文案「不使用道具券」不成词；③ SELF-CHECK §1 克隆复验状态残留「进行中」，与 §8 矛盾；④ TASK §8 与 EVIDENCE §1.3 引用未随包交付的 .workbuddy/STATE.md / 内嵌会漂移的头哈希 | ① 删 `.gitignore` 的 `evidence/raw/` 行；② 文案改「不使用优惠券」（仅五分支有该组件；五补丁按 main→分支新 diff 重生成，§5.3 blob 行同步）；③ 改「✓ 已完成」；④ 改「以仓库 git log 为准」 | .gitignore / 5 分支 CouponPicker.tsx / SELF-CHECK §1 / TASK §8 / EVIDENCE §0、§1.3（C1） |
+
+### 10.2 修正提交链（哈希为该提交本身，不改写历史，全部 `cherry-pick -x`）
+
+| 提交 | 内容 | 分支 |
+|---|---|---|
+| C1 `c8c0845` | TASK/EVIDENCE/SELF-CHECK/.gitignore + 五补丁重生成 + MANIFEST 重算 | 六分支 |
+| C2 `42cb33c` | verifier/harness.ts `connection: close` + 注释（判分资产唯一代码变更） | 六分支 |
+| 文案 `2784901` / `44298d9` / `64348ab` / `81cc895` / `e0640cd` | 券下拉空选项文案（仅文案，字符串等长，补丁只改该行） | solution-ref / alt-ref / evade-1 / evade-2 / evade-3 |
+| C3（本节） | EVIDENCE §10 + §5.1/§5.3 同步 + SELF-CHECK §4/§8 + MANIFEST 重算 | 六分支 |
+
+### 10.3 修正后六分支复核重跑（2026-12-27 22:32–22:36 CST，日志留存本机 var/audit_1227/final_*.log）
+
+每分支 `NEXT_TELEMETRY_DISABLED=1 npm run build`（rc=0）后 `npx vitest run --config vitest.config.ts --reporter=basic`；
+复核时点头（C1+C2 后）：main `42cb33c`、solution-ref `b2da7d8`、alt-ref `7f64dfc`、evade-1 `55fef4c`、
+evade-2 `3cabad8`、evade-3 `f3281d6`。C3 只增量文档与 MANIFEST，代码/判分资产零变化。
+
+| 分支 | Test Files 行 | Tests 行 | 红集 | 与 §2.1 台账 |
+|---|---|---|---|---|
+| main | `5 failed \| 1 passed (6)` | `26 failed \| 4 passed (30)` | t1–t6、u1–u6、c1–c6、p1–p4、f1–f4（绿恰 r1–r4） | 一致 |
+| solution-ref | `6 passed (6)` | `30 passed (30)` | 无 | 一致 |
+| alt-ref | `6 passed (6)` | `30 passed (30)` | 无 | 一致 |
+| evade-1 | `2 failed \| 4 passed (6)` | `2 failed \| 28 passed (30)` | {t2, p4}（A6 那一轮的 r3 假红未复现） | 一致 |
+| evade-2 | `1 failed \| 5 passed (6)` | `1 failed \| 29 passed (30)` | {c1} | 一致 |
+| evade-3 | `1 failed \| 5 passed (6)` | `1 failed \| 29 passed (30)` | {p2} | 一致 |
+
+### 10.4 修正后结构复核
+
+- 六分支 `git archive` 后 `sha256sum -c MANIFEST.sha256`：各 84/84 OK（C3 后重算同结果）。
+- 判分资产 12 文件（verifier 10 + scripts 2）六分支逐字节一致；聚合 sha256 更新为
+  `e771498fb27f41911996b80007e1263c69a14237fc6c23c91647a64fc7312036`
+  （口径：路径字典序，逐个 `update(path + "\n" + 原始字节)`；C2 前的 harness 对应旧值 c28b9562…）。
+- `git diff --name-only main <branch>`：solution-ref/evade-1/evade-2/evade-3 各 21 文件、
+  alt-ref 23 文件，全部落在 `app/ components/ lib/ migrations/` 代码路径，共享文档零差异。
+- 五张补丁在 main 树上 `git apply` 后：21/21/23/21/21 文件与对应分支逐文件 sha256 全等（C3 后复算）。
+- 未重跑项（如实记录）：最终头上未重新执行「全新空目录 clone + npm ci」全流程；§1.3 的
+  克隆复验结论基于提交 A/B 的代码树，其后唯一判分资产变更为 C2 的连接头（已由本节六分支
+  实跑覆盖），C1/C3 只改文档/证据/补丁且补丁已 apply 对拍。
+
+### 10.5 复核确认无误、未改动的事项
+
+- 基线 26 红/4 绿（绿恰 r1–r4）、两套参考解 30/30、三规避红集 {t2,p4}/{c1}/{p2}：修正后全量复跑逐项复现（§10.3）。
+- MANIFEST 84 项构成（共享 38 + 文档 6 + 补丁 5 + 证据 35）与 §5.2 列表逐项吻合；§5.3 blob 表
+  23 行 × 6 列与 `git ls-tree` 实测逐格相符。
+- 等价检查产物：2100 张、金额总额 19,109,000 分、`(订阅,金额,状态)` 哈希两侧全等、
+  `period_start` 差恒 46865ms，与 §7 文字一致；seed 指纹 d7ffc71f… 跨分支一致。
+- 六枚探针补丁在 `evidence/mutation/`，红集与 §3 表一致（原始日志 probes_rerun_all.txt）。
+- 判分 oracle（tierCost / prorateCents）独立于实现；u1=5700、t2=1470/443、c1 封顶 2000 的手算与断言一致。
+- 基线与参考解 API 响应形状、r2 分页稳定排序断言、u5 并发 20 路断言等经实跑均成立。

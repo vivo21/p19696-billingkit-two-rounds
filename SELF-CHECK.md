@@ -58,7 +58,7 @@
 ## 4. 可复现性与字节一致性
 
 - 判分资产 12 文件（verifier 10 + scripts 2）六分支逐字节一致，聚合 sha256
-  `c28b9562995e8caebaa06ef16bee18c55ae2230f1f509d39c3740a1ffe4d6dc6`（EVIDENCE §5.1）——
+  `e771498fb27f41911996b80007e1263c69a14237fc6c23c91647a64fc7312036`（EVIDENCE §5.1；审核轮 C2 修正连接头后重算）——
   判分器不可能偏袒任何一解。
 - 共享层 38 文件六分支同 blob；分支差异 23 文件逐文件 blob SHA-1 表列于 EVIDENCE §5.3。
 - seed 固定 SEED=20261226 + 锚点，指纹 `d7ffc71f…9858eb` 跨分支一致（EVIDENCE §6/§7）。
@@ -124,6 +124,17 @@ evade-1 补丁 `Tests  2 failed | 28 passed (30)`、红集 {t2, p4}、21/21 一�
 修复驱动后重跑，过程如实记录于 EVIDENCE §1.3。§4 的克隆复验项据此关闭。
 提交 B 仅增量三个共享文档文件（EVIDENCE/SELF-CHECK/MANIFEST），代码与判分资产
 零变化，复验结论对冻结头成立。
+
+**审核轮记录（2026-12-27 22:15–22:45 CST，C1/C2/C3）**：主人指示「审核任务 19696，修复错误后交付」后
+逐文件复核 TASK / 判分资产 / 两套参考解 / 规避分支 / 原始台账，并六分支实跑。发现并修正七类问题：
+A1 TASK 写 t4「二次 422」而判分器与实现均为 409；A2 剩余天数 ceil 规则未写入 TASK；
+A3 判分直查库的列名（pending_plan_id、plan_changes 各列等）未文档化；A4 前端组件 props 与
+HTTP 响应字段未文档化；A5 「核销记录携带快照」与 solution-ref 机制不符；
+A6 判分夹具 keep-alive 复用连接导致 POST 偶发 ECONNRESET 假红（实测一次 evade-1 r3）→ harness
+逐请求 connection: close；A7 .gitignore 仍列 evidence/raw/、券下拉空选项文案、SELF-CHECK 状态残留与
+内嵌头哈希表述。修正后六分支复核重跑：基线 26 红/4 绿（绿恰 r1–r4）、两套参考解 30/30、
+evade-1 {t2,p4}、evade-2 {c1}、evade-3 {p2}，与 §2 台账逐项一致；MANIFEST 六分支各 84/84 OK；
+五补丁在 main 上 apply 后与对应分支逐字节一致。明细见 EVIDENCE §10。
 
 **交付记录（主人放行后填写）**：仓库、分支、提交链、POST solution 回执、知识包，
 待放行链执行后补。
